@@ -112,7 +112,7 @@
         document.body.classList.remove("obs");
         document.title = "斗內排行榜｜MEC 實況斗內";
         $("main").replaceChildren(
-          h("div", { class: "top" }, h("h1", {}, "🏆 斗內排行榜", h("small", {}, "要看哪一位實況主的排行榜？"))),
+          h("div", { class: "top" }, h("h1", {}, "🏆 斗內排行榜", h("small", {}, M.params.get("streamer") ? "⚠️ 連結裡的錢包地址不正確，請重新輸入" : "要看哪一位實況主的排行榜？"))),
           h("section", { class: "card", style: "margin-top:18px" }, h("h2", {}, "🔍 輸入實況主的錢包地址"), h("div", { id: "find" })),
           h("p", { class: "muted", style: "text-align:center;font-size:14px" }, "你是實況主嗎？ ", h("a", { href: "index.html" }, "到首頁建立你的斗內頁 →")));
         M.setupForm($("find"), {
@@ -187,7 +187,7 @@
               h("span", { title: d.from }, M.displayName(d.from)),
               M.badge(levels.get(d.from))),
             h("div", { class: "amt" }, M.formatMEC(d.amount) + " MEC"),
-            h("div", { class: "memo" }, d.memo ? "💬 " + d.memo : h("span", { class: "muted" }, "—")),
+            h("div", { class: "memo" }, d.memo && M.memoVisible(d) ? "💬 " + d.memo : h("span", { class: "muted" }, "—")),
             h("div", { class: "link" },
               h("a", { href: M.txUrl(d.hash), target: "_blank", rel: "noopener", title: d.hash }, "查看 ↗")))
         ) : [h("div", { class: "empty" }, "還沒有斗內紀錄")]));

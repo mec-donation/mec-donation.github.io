@@ -14,9 +14,31 @@
 
   // ---------- 實況主資料：從網址參數帶入（任何實況主都能用同一個網站）----------
   // ?streamer=錢包地址 &name=名稱 &avatar=頭像（https 圖片網址或表情符號）&bio=介紹
+  // bech32 驗證碼：ME 地址最後 6 個字是驗證碼，打錯任何一個字都會對不上
+  const BECH32_CHARS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+  function bech32Valid(addr) {
+    const pos = addr.lastIndexOf("1");
+    const hrp = addr.slice(0, pos), data = addr.slice(pos + 1);
+    if (hrp !== "me" || data.length < 7) return false;
+    const values = [];
+    for (const c of data) {
+      const v = BECH32_CHARS.indexOf(c);
+      if (v < 0) return false;
+      values.push(v);
+    }
+    const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let chk = 1;
+    const expanded = [...[...hrp].map((c) => c.charCodeAt(0) >> 5), 0, ...[...hrp].map((c) => c.charCodeAt(0) & 31), ...values];
+    for (const v of expanded) {
+      const top = chk >>> 25;
+      chk = (((chk & 0x1ffffff) << 5) ^ v) >>> 0;
+      for (let i = 0; i < 5; i++) if ((top >>> i) & 1) chk = (chk ^ GEN[i]) >>> 0;
+    }
+    return chk === 1;
+  }
   function cleanAddr(s) {
     s = String(s || "").trim().toLowerCase();
-    return ADDR_RE.test(s) ? s : "";
+    return ADDR_RE.test(s) && bech32Valid(s) ? s : "";
   }
   const clip = (s, n) => Array.from(String(s || "").trim()).slice(0, n).join("");
   const cleanName = (s) => clip(s, 40);
@@ -181,17 +203,30 @@
         if (lvl === "KYC_LEVEL_ONE") level = 1;
         else if (lvl === "KYC_LEVEL_TWO") level = 2;
         // 有回應（包含「did not found」）就當作確定結果快取起來
-        const final = r.ok || (r.body && r.body.code === 13);
+        // 回傳：1＝真人、2＝進階、null＝確定沒有認證、undefined＝查不到（網路問題，稍後再試）
+        const final = !!(r.ok || (r.body && r.body.code === 13));
+        if (!final) level = undefined;
         kycCache.set(address, { level, at: Date.now(), final });
         return level;
       } catch (e) {
-        kycCache.set(address, { level: null, at: Date.now(), final: false });
-        return null;
+        kycCache.set(address, { level: undefined, at: Date.now(), final: false });
+        return undefined;
       }
     })();
-    kycCache.set(address, { level: null, at: 0, final: false, pending });
+    kycCache.set(address, { level: undefined, at: 0, final: false, pending });
     return pending;
   }
+
+  // ---------- 把「0.01」這種 MEC 金額轉成 umec（BigInt）；格式不對回傳 null ----------
+  function parseMEC(str) {
+    const m = /^\s*(\d{1,12})(?:\.(\d+))?\s*$/.exec(String(str == null ? "" : str));
+    if (!m) return null;
+    const frac = (m[2] || "").slice(0, Number(DEC)).padEnd(Number(DEC), "0");
+    return BigInt(m[1]) * BASE + BigInt(frac || "0");
+  }
+  // 防洗版門檻：低於這個金額的留言不公開顯示
+  const minUmec = parseMEC(C.ALERT_MIN_MEC) ?? 0n;
+  const memoVisible = (d) => d.amount >= minUmec;
 
   // ---------- 格式化 ----------
   function formatMEC(umec) {
@@ -311,9 +346,12 @@
       err.textContent = "";
       const a = cleanAddr(addr.value);
       if (!a) {
-        err.textContent = addr.value.trim()
-          ? "這不是正確的錢包地址：要是 me1 開頭的完整位址，請直接複製貼上。"
-          : "請輸入錢包地址。";
+        const typed = addr.value.trim().toLowerCase();
+        err.textContent = !typed
+          ? "請輸入錢包地址。"
+          : ADDR_RE.test(typed)
+            ? "這個地址有字打錯了（驗證碼對不上）。請直接從 ME Pass 複製貼上，不要手打，以免觀眾的錢轉到錯的地址。"
+            : "這不是正確的錢包地址：要是 me1 開頭的完整位址，請直接複製貼上。";
         addr.focus();
         return;
       }
@@ -347,6 +385,7 @@
   window.MEC = {
     config: C, streamer, streamerName, profile, hasStreamer, params, ADDR_RE,
     cleanProfile, saveProfile, loadProfile, avatarEl, setupForm,
+    parseMEC, minUmec, memoVisible,
     fetchDonations, fetchBalance, pageUrl, getKyc, formatMEC, shortAddr, displayName,
     formatTime, timeAgo, txUrl, h, badge, poll,
   };

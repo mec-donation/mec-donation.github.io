@@ -154,6 +154,12 @@
         playing = false;
       }
 
+      // ---- 防洗版設定（實況主在後台設定，帶在 OBS 網址上）----
+      // ?min=0.05 → 至少 0.05 MEC 才跳通知（沒帶就用 config.js 的預設門檻）
+      // ?memo=0  → 直播畫面不顯示觀眾留言
+      const minAlert = M.parseMEC(M.params.get("min")) ?? M.minUmec;
+      const showMemo = M.params.get("memo") !== "0";
+
       // ---- 查新斗內 ----
       async function check() {
         const list = await M.fetchDonations({ limit: 50 });
@@ -165,8 +171,9 @@
         const fresh = list.filter((d) => !seen.has(d.id)).reverse(); // 舊的先播
         for (const d of fresh) {
           seen.add(d.id);
+          if (d.amount < minAlert) continue; // 金額太小不跳通知（防止用極小金額洗版）
           const level = await M.getKyc(d.from);
-          queue.push({ name: M.displayName(d.from), amountText: M.formatMEC(d.amount), memo: d.memo, level });
+          queue.push({ name: M.displayName(d.from), amountText: M.formatMEC(d.amount), memo: showMemo ? d.memo : "", level });
         }
         if (fresh.length) drain();
       }
@@ -175,7 +182,7 @@
       } else if (!M.params.get("demo") && !M.params.get("test")) {
         // 網址沒有帶錢包地址：在畫面上提醒（放進 OBS 時一眼就看得出設定錯了）
         stage.replaceChildren(h("div", { class: "setup-hint" },
-          h("b", {}, "⚠️ 還沒有設定實況主的錢包地址"),
+          h("b", {}, M.params.get("streamer") ? "⚠️ 網址裡的錢包地址不正確" : "⚠️ 還沒有設定實況主的錢包地址"),
           h("div", {}, "請到「實況主後台」→「OBS 設定」複製斗內通知的網址，貼到 OBS 的瀏覽器來源。")));
       }
 

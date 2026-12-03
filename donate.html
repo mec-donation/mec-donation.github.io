@@ -51,6 +51,12 @@
       font-size: 13px;
       word-break: break-all;
     }
+    .owner { margin-top: 10px; font-size: 13px; border-radius: 10px; padding: 9px 12px; background: var(--bg); color: var(--muted); }
+    .owner b { display: block; font-size: 14px; margin-bottom: 2px; }
+    .owner.ok { background: var(--ok-soft); color: var(--text); }
+    .owner.ok b { color: var(--ok); }
+    .owner.warn { background: rgba(245, 179, 1, 0.14); color: var(--text); }
+    .owner.warn b { color: #b57f00; }
     .testnet-note {
       margin-top: 12px; font-size: 13px; color: var(--muted);
       background: var(--bg); border-radius: 10px; padding: 8px 12px;
@@ -118,6 +124,7 @@
         <div class="addr mono" id="addr"></div>
         <button class="btn" id="copy" type="button">複製</button>
       </div>
+      <div class="owner" id="owner">正在確認這個收款地址的真人認證…</div>
       <div class="testnet-note">🧪 目前使用 <b>ME Hub 測試網</b>，轉的是測試用 MEC，不是真錢。</div>
     </section>
 
@@ -130,6 +137,7 @@
         <li>輸入想斗內的金額
           <small>可以的話，在「備註／Memo」寫下想對實況主說的話，會顯示在直播畫面上</small></li>
         <li>送出！約 5–10 秒後，直播畫面就會跳出你的斗內通知 🎉
+          <small id="min-note"></small>
           <small>有 ME ID 認證的觀眾會顯示「✓ 真人認證」標章</small></li>
       </ol>
     </section>
@@ -149,7 +157,7 @@
   <footer>所有斗內紀錄都記錄在 ME Hub 區塊鏈上，公開透明、無法竄改。</footer>
   <div class="toast" id="toast"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js"></script>
   <script src="js/mec.js"></script>
   <script>
@@ -161,7 +169,9 @@
       if (!M.hasStreamer) {
         document.title = "MEC 實況斗內";
         $("name").textContent = "要斗內給誰呢？";
-        $("bio").textContent = "這個連結沒有帶實況主的錢包地址。請向實況主索取斗內連結，或在下方輸入實況主的錢包地址。";
+        $("bio").textContent = M.params.get("streamer")
+          ? "⚠️ 這個連結裡的錢包地址不正確（可能有字打錯或被竄改）。請不要轉帳，向實況主索取正確的斗內連結。"
+          : "這個連結沒有帶實況主的錢包地址。請向實況主索取斗內連結，或在下方輸入實況主的錢包地址。";
         $("avatar").textContent = "?";
         $("main").replaceChildren(
           h("section", { class: "card" }, h("h2", {}, "🔍 輸入實況主的錢包地址"), h("div", { id: "find" })),
@@ -182,6 +192,16 @@
       $("avatar").replaceWith(M.avatarEl(M.profile, "av avatar"));
       $("addr").textContent = M.streamer;
       $("lb-link").href = M.pageUrl("leaderboard.html");
+      // ---- 防冒名：檢查收款地址本身有沒有 ME ID 真人認證 ----
+      M.getKyc(M.streamer).then((lv) => {
+        if (lv === undefined) { $("owner").textContent = "暫時無法確認這個收款地址的真人認證狀態。"; return; }
+        const tip = "名稱和頭像是實況主自己設定的。轉帳前，請確認這個位址和實況主在官方頻道公布的一致。";
+        $("owner").className = "owner " + (lv ? "ok" : "warn");
+        $("owner").replaceChildren(
+          h("b", {}, lv ? "✓ 這個收款地址已通過 ME ID " + (lv === 2 ? "進階認證" : "真人認證") : "⚠️ 這個收款地址尚未通過 ME ID 真人認證"),
+          lv ? tip : "請確認斗內連結是從實況主本人的直播或社群取得的。" + tip);
+      });
+      if (M.minUmec > 0n) $("min-note").textContent = "斗內至少 " + M.formatMEC(M.minUmec) + " MEC 才會跳出直播通知、顯示你的留言";
 
       // ---- QR code ----
       try {
@@ -234,7 +254,7 @@
               h("span", { class: "who", title: d.from }, M.displayName(d.from)),
               M.badge(levels[i]),
               h("span", { class: "amt" }, M.formatMEC(d.amount) + " MEC")),
-            d.memo ? h("div", { class: "memo" }, "💬 " + d.memo) : null,
+            d.memo && M.memoVisible(d) ? h("div", { class: "memo" }, "💬 " + d.memo) : null,
             h("div", { class: "meta" },
               h("span", { title: M.formatTime(d.time) }, M.timeAgo(d.time)),
               h("a", { href: M.txUrl(d.hash), target: "_blank", rel: "noopener" }, "在區塊瀏覽器查看 ↗")))

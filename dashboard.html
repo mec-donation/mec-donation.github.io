@@ -46,6 +46,10 @@
       padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
       background: var(--bg); color: var(--text);
     }
+    .guard { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 8px; font-size: 14px; }
+    .guard-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .guard input[type=number] { width: 90px; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+    .guard small { font-size: 12px; color: var(--muted); }
     .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; white-space: nowrap; }
     ol.howto { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
     ol.howto li { margin-bottom: 3px; }
@@ -109,6 +113,7 @@
     </div>
 
     <div class="notice">🔒 這頁只讀取區塊鏈上的公開資料，不需要登入，也<b>絕對不會</b>要你輸入助記詞或私鑰。<span class="status" id="status"></span></div>
+    <div class="notice" id="kyc-warn" hidden>⚠️ <b>你的收款地址還沒有 ME ID 真人認證</b>，觀眾在斗內頁會看到「尚未認證」的提醒。到 <a href="https://www.mec.me/zh-TW/faucet" target="_blank" rel="noopener">官方水龍頭頁面</a> 的「測試網 ME ID」申請，觀眾會更放心。</div>
 
     <div class="stats">
       <div class="stat"><span>💰 錢包餘額</span><b id="st-balance">–</b><small>MEC（含水龍頭等所有來源）</small></div>
@@ -121,6 +126,12 @@
       <section class="card">
         <h2>🎥 OBS 設定</h2>
         <p class="desc">把下面的網址貼進 OBS，就能在直播畫面顯示斗內通知與排行榜。</p>
+        <div class="guard">
+          <b>🛡️ 防洗版</b>
+          <label class="guard-row">至少 <input id="g-min" type="number" min="0" step="0.01" inputmode="decimal"> MEC 才跳通知</label>
+          <label class="guard-row"><input id="g-memo" type="checkbox" checked> 在直播畫面顯示觀眾留言</label>
+          <small>防止有人用極小金額在直播畫面洗版或打不雅字眼。<b>改了設定後，要重新複製下面的網址貼到 OBS。</b></small>
+        </div>
         <div class="link-row">
           <label>斗內通知（疊加畫面）</label>
           <div class="link-box">
@@ -237,13 +248,30 @@
       // 給觀眾的網址帶完整資料（名稱、頭像、介紹）；給 OBS 的網址只帶錢包地址，改資料也不用重設 OBS
       const viewer = M.profile, obsWho = { streamer: M.streamer };
       $("s-avatar").replaceWith(M.avatarEl(M.profile, "av top-av"));
+      M.getKyc(M.streamer).then((lv) => { $("kyc-warn").hidden = lv !== null; });
       document.title = M.streamerName + "｜實況主後台";
       $("s-name").textContent = M.streamerName;
       $("s-addr").textContent = M.streamer;
       $("copy-addr").addEventListener("click", () => copy(M.streamer));
       $("nav-index").href = M.pageUrl("donate.html", {}, viewer);
       $("nav-lb").href = M.pageUrl("leaderboard.html", {}, viewer);
-      $("url-overlay").value = M.pageUrl("overlay.html", { test: "1" }, obsWho);
+      // 防洗版設定：記在這台裝置，並帶在 OBS 網址上（和預設不同時才加參數）
+      const GUARD_KEY = "mec-donation:guard:" + M.streamer;
+      let guard = { min: M.formatMEC(M.minUmec).replace(/,/g, ""), memo: true };
+      try { guard = { ...guard, ...JSON.parse(localStorage.getItem(GUARD_KEY) || "{}") }; } catch (e) {}
+      $("g-min").value = guard.min;
+      $("g-memo").checked = guard.memo;
+      function overlayUrl() {
+        const extra = { test: "1" };
+        const min = M.parseMEC($("g-min").value);
+        if (min != null && min !== M.minUmec) extra.min = M.formatMEC(min).replace(/,/g, "");
+        if (!$("g-memo").checked) extra.memo = "0";
+        $("url-overlay").value = M.pageUrl("overlay.html", extra, obsWho);
+        try { localStorage.setItem(GUARD_KEY, JSON.stringify({ min: $("g-min").value, memo: $("g-memo").checked })); } catch (e) {}
+      }
+      $("g-min").addEventListener("input", overlayUrl);
+      $("g-memo").addEventListener("change", overlayUrl);
+      overlayUrl();
       $("url-lb-obs").value = M.pageUrl("leaderboard.html", { obs: "1" }, obsWho);
       $("preview-overlay").href = M.pageUrl("overlay.html", { demo: "1" }, obsWho);
       $("preview-lb").href = M.pageUrl("leaderboard.html", { obs: "1" }, obsWho);
