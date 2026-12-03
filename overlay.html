@@ -78,6 +78,11 @@
     }
     .chain { margin-top: 12px; font-size: 14px; color: rgba(255, 255, 255, 0.55); }
 
+    .setup-hint {
+      background: rgba(20, 16, 36, 0.9); color: #fff; border: 2px dashed #ffb547;
+      border-radius: 16px; padding: 16px 22px; font-size: 20px; text-align: center; max-width: 720px;
+    }
+    .setup-hint b { display: block; font-size: 24px; margin-bottom: 6px; color: #ffd36b; }
     @keyframes pop-in { from { opacity: 0; transform: translateY(-40px) scale(0.8); } to { opacity: 1; transform: none; } }
     @keyframes pop-out { to { opacity: 0; transform: translateY(-30px) scale(0.92); } }
     @keyframes shine { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
@@ -165,7 +170,14 @@
         }
         if (fresh.length) drain();
       }
-      M.poll(check);
+      if (M.hasStreamer) {
+        M.poll(check);
+      } else if (!M.params.get("demo") && !M.params.get("test")) {
+        // 網址沒有帶錢包地址：在畫面上提醒（放進 OBS 時一眼就看得出設定錯了）
+        stage.replaceChildren(h("div", { class: "setup-hint" },
+          h("b", {}, "⚠️ 還沒有設定實況主的錢包地址"),
+          h("div", {}, "請到「實況主後台」→「OBS 設定」複製斗內通知的網址，貼到 OBS 的瀏覽器來源。")));
+      }
 
       // ---- 開播測試：?test=1 → 每次載入（或在 OBS 按「重新整理」）播一則測試通知 ----
       if (M.params.get("test")) {
@@ -179,7 +191,7 @@
       if (M.params.get("demo")) {
         const demos = [
           { name: "小明", amountText: "1", memo: "主播加油！今天也超好笑 😂", level: 1 },
-          { name: "me1kqjg…3vx6", amountText: "0.5", memo: "", level: 2 },
+          { name: "阿哲", amountText: "0.5", memo: "", level: 2 },
           { name: "路過的觀眾", amountText: "0.1", memo: "第一次斗內～", level: null },
         ];
         let i = 0;

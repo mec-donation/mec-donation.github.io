@@ -12,15 +12,42 @@
   // ME 位址格式（bech32，me1 開頭）
   const ADDR_RE = /^me1[02-9ac-hj-np-z]{38,58}$/;
 
-  // 網址參數 ?streamer=me1... 可以切換實況主（多位實況主共用同一個網站）
-  let streamer = C.STREAMER_ADDRESS.trim().toLowerCase();
-  const qStreamer = (params.get("streamer") || "").trim().toLowerCase();
-  if (qStreamer && ADDR_RE.test(qStreamer)) streamer = qStreamer;
-  const streamerName = (params.get("name") || "").trim().slice(0, 40) || C.STREAMER_NAME;
+  // ---------- 實況主資料：從網址參數帶入（任何實況主都能用同一個網站）----------
+  // ?streamer=錢包地址 &name=名稱 &avatar=頭像（https 圖片網址或表情符號）&bio=介紹
+  function cleanAddr(s) {
+    s = String(s || "").trim().toLowerCase();
+    return ADDR_RE.test(s) ? s : "";
+  }
+  const clip = (s, n) => Array.from(String(s || "").trim()).slice(0, n).join("");
+  const cleanName = (s) => clip(s, 40);
+  const cleanBio = (s) => clip(s, 120);
+  function cleanAvatar(s) {
+    s = String(s || "").trim();
+    if (!s) return "";
+    if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s.length <= 600 ? s : "";
+    if (/^[a-z]+:/i.test(s) || /[<>"'\s]/.test(s)) return ""; // 只接受 https 圖片或短的表情符號
+    return Array.from(s).length <= 8 ? s : "";
+  }
+  function cleanProfile(o) {
+    o = o || {};
+    return { streamer: cleanAddr(o.streamer), name: cleanName(o.name), avatar: cleanAvatar(o.avatar), bio: cleanBio(o.bio) };
+  }
+
+  const fromUrl = cleanAddr(params.get("streamer"));
+  const fromCfg = cleanAddr(C.STREAMER_ADDRESS); // 自己架站時可以在 config.js 設預設實況主（預設為空）
+  const useCfg = !fromUrl && !!fromCfg;
+  const profile = {
+    streamer: fromUrl || fromCfg,
+    name: cleanName(params.get("name")) || (useCfg ? cleanName(C.STREAMER_NAME) : ""),
+    avatar: cleanAvatar(params.get("avatar")) || (useCfg ? cleanAvatar(C.STREAMER_AVATAR) : ""),
+    bio: cleanBio(params.get("bio")) || (useCfg ? cleanBio(C.STREAMER_BIO) : ""),
+  };
+  const streamer = profile.streamer;
+  const hasStreamer = !!streamer;
+  const streamerName = profile.name || "實況主";
 
   // 不算斗內的位址：設定檔的忽略清單 + 實況主自己
-  const ignore = new Set((C.IGNORE_ADDRESSES || []).map((a) => a.toLowerCase()));
-  ignore.add(streamer);
+  const ignoreBase = (C.IGNORE_ADDRESSES || []).map((a) => a.toLowerCase());
 
   const DEC = BigInt(C.DECIMALS);
   const BASE = 10n ** DEC;
@@ -40,7 +67,7 @@
 
   // ---------- 解析一筆交易，取出「給實況主的 MsgSend」----------
   // 一筆交易可能有多個 MsgSend；同一個送出者的金額加總成一筆斗內。
-  function parseTx(tr) {
+  function parseTx(tr, addr, ignore) {
     if (!tr || tr.code !== 0) return []; // 失敗的交易不算
     const body = (tr.tx && tr.tx.body) || {};
     const memo = typeof body.memo === "string" ? body.memo : "";
@@ -49,7 +76,7 @@
       if (m["@type"] !== "/cosmos.bank.v1beta1.MsgSend") continue;
       const to = (m.to_address || "").toLowerCase();
       const from = (m.from_address || "").toLowerCase();
-      if (to !== streamer || ignore.has(from)) continue;
+      if (to !== addr || ignore.has(from)) continue;
       let sum = 0n;
       for (const coin of m.amount || []) {
         if (coin.denom === C.DENOM && /^\d+$/.test(coin.amount)) sum += BigInt(coin.amount);
@@ -72,9 +99,12 @@
   }
 
   // ---------- 讀取斗內紀錄（新的在前）----------
-  // limit：每頁幾筆；maxPages：最多讀幾頁（排行榜要讀完整紀錄）
-  async function fetchDonations({ limit = 50, maxPages = 1 } = {}) {
-    const q = encodeURIComponent(`transfer.recipient='${streamer}'`);
+  // limit：每頁幾筆；maxPages：最多讀幾頁（排行榜要讀完整紀錄）；address：不填＝目前網址的實況主
+  async function fetchDonations({ limit = 50, maxPages = 1, address } = {}) {
+    const addr = address ? cleanAddr(address) : streamer;
+    if (!addr) throw new Error("還沒有設定實況主的錢包地址");
+    const ignore = new Set([...ignoreBase, addr]); // 實況主自己轉給自己不算
+    const q = encodeURIComponent(`transfer.recipient='${addr}'`);
     const seen = new Set();
     const list = [];
     for (let page = 1; page <= maxPages; page++) {
@@ -89,7 +119,7 @@
       }
       const txs = r.body.tx_responses || [];
       for (const tr of txs) {
-        for (const d of parseTx(tr)) {
+        for (const d of parseTx(tr, addr, ignore)) {
           if (!seen.has(d.id)) {
             seen.add(d.id);
             list.push(d);
@@ -111,15 +141,29 @@
     return coin && /^\d+$/.test(coin.amount) ? BigInt(coin.amount) : 0n;
   }
 
-  // ---------- 產生本網站其他頁面的網址（保留 ?streamer= 與 ?name=）----------
-  function pageUrl(page, extra = {}, who = {}) {
+  // ---------- 產生本網站其他頁面的網址（帶上實況主資料）----------
+  function profileParams(p) {
+    const o = {};
+    for (const k of ["streamer", "name", "avatar", "bio"]) if (p && p[k]) o[k] = p[k];
+    return o;
+  }
+  function pageUrl(page, extra = {}, who) {
     const u = new URL(page, location.href);
-    const addr = who.streamer || (qStreamer && ADDR_RE.test(qStreamer) ? streamer : "");
-    const name = who.name != null ? who.name : (params.get("name") || "");
-    if (addr) u.searchParams.set("streamer", addr);
-    if (name) u.searchParams.set("name", name);
-    for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
+    const p = who || (fromUrl ? profile : {});
+    for (const [k, v] of Object.entries({ ...profileParams(p), ...extra })) u.searchParams.set(k, v);
     return u.href;
+  }
+
+  // ---------- 記住實況主自己上次輸入的資料（只存在這台裝置的瀏覽器）----------
+  const LS_KEY = "mec-donation:profile";
+  function saveProfile(p) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(profileParams(cleanProfile(p)))); } catch (e) { /* 無痕模式等情況存不了也沒關係 */ }
+  }
+  function loadProfile() {
+    try {
+      const p = cleanProfile(JSON.parse(localStorage.getItem(LS_KEY) || "null"));
+      return p.streamer ? p : null;
+    } catch (e) { return null; }
   }
 
   // ---------- 真人認證（ME ID KYC），同一位址只查一次 ----------
@@ -202,6 +246,92 @@
     return null;
   }
 
+  // ---------- 頭像：圖片網址、表情符號，或名字第一個字 ----------
+  function avatarEl(p, cls = "av") {
+    const box = h("div", { class: cls });
+    const initial = () => { box.replaceChildren(); box.classList.remove("av-img"); box.textContent = Array.from((p && p.name) || "★")[0]; };
+    const a = p && p.avatar;
+    if (a && /^https:/i.test(a)) {
+      const img = h("img", { src: a, alt: "", referrerpolicy: "no-referrer" });
+      img.addEventListener("error", initial); // 圖片網址失效時改顯示名字第一個字
+      box.classList.add("av-img");
+      box.append(img);
+    } else if (a) {
+      box.textContent = a;
+      box.classList.add("av-emoji");
+    } else initial();
+    return box;
+  }
+
+  // ---------- 實況主資料輸入表單（首頁、後台、斗內頁、排行榜共用）----------
+  // mode: "full"＝地址＋名稱＋頭像＋介紹；"address"＝只輸入地址
+  const EMOJIS = ["🎮", "🎤", "🎨", "🎸", "🐱", "🐶", "🌟", "🔥", "🍜", "💜"];
+  function setupForm(container, { initial = {}, mode = "full", submitText = "建立我的斗內頁", onSubmit,
+    hint = "在 ME Pass 的「收款」畫面可以複製你的 MEC 位址。請用 ME Hub 測試網的位址。" } = {}) {
+    const init = cleanProfile(initial);
+    const addr = h("input", { type: "text", placeholder: "請輸入錢包地址（me1 開頭）", autocomplete: "off", spellcheck: "false", inputmode: "latin" });
+    addr.value = init.streamer;
+    const err = h("div", { class: "sf-err", role: "alert" });
+    const fields = [
+      h("label", { class: "sf-field" },
+        h("span", { class: "sf-label" }, "錢包地址", h("em", {}, "必填")),
+        addr,
+        h("small", {}, hint)),
+    ];
+    let name, bio, avatar, preview;
+    if (mode === "full") {
+      name = h("input", { type: "text", placeholder: "例如：小美愛直播", maxlength: "40", autocomplete: "off" });
+      name.value = init.name;
+      bio = h("textarea", { rows: "2", maxlength: "120", placeholder: "一句話介紹自己，會顯示在斗內頁（選填）" });
+      bio.value = init.bio;
+      avatar = h("input", { type: "text", placeholder: "或貼上頭像圖片網址（https:// 開頭）", autocomplete: "off", spellcheck: "false" });
+      avatar.value = init.avatar;
+      preview = h("div", { class: "sf-preview" });
+      const refresh = () => preview.replaceChildren(avatarEl({ name: name.value, avatar: cleanAvatar(avatar.value) }, "av sf-av"));
+      name.addEventListener("input", refresh);
+      avatar.addEventListener("input", refresh);
+      refresh();
+      const picks = h("div", { class: "sf-emojis" },
+        EMOJIS.map((e) => h("button", { type: "button", class: "sf-emoji", title: "用 " + e + " 當頭像",
+          onclick: () => { avatar.value = e; refresh(); } }, e)),
+        h("button", { type: "button", class: "sf-emoji sf-clear", title: "不用頭像，顯示名字第一個字",
+          onclick: () => { avatar.value = ""; refresh(); } }, "✕"));
+      fields.push(
+        h("label", { class: "sf-field" }, h("span", { class: "sf-label" }, "實況主名稱"), name),
+        h("div", { class: "sf-field" },
+          h("span", { class: "sf-label" }, "頭像"),
+          h("div", { class: "sf-avatar-row" }, preview, h("div", { class: "sf-avatar-inputs" }, picks, avatar)),
+          h("small", {}, "點一個表情符號，或貼上圖片網址（例如在 YouTube／Twitch 頭像上按右鍵「複製圖片網址」）。")),
+        h("label", { class: "sf-field" }, h("span", { class: "sf-label" }, "自我介紹"), bio));
+    }
+    const btn = h("button", { type: "submit", class: "btn" }, submitText);
+    const form = h("form", { class: "setup-form", novalidate: "" }, fields, err, btn);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      const a = cleanAddr(addr.value);
+      if (!a) {
+        err.textContent = addr.value.trim()
+          ? "這不是正確的錢包地址：要是 me1 開頭的完整位址，請直接複製貼上。"
+          : "請輸入錢包地址。";
+        addr.focus();
+        return;
+      }
+      const p = { streamer: a };
+      if (mode === "full") {
+        if (avatar.value.trim() && !cleanAvatar(avatar.value)) {
+          err.textContent = "頭像要是 https:// 開頭的圖片網址，或一個表情符號。";
+          avatar.focus();
+          return;
+        }
+        Object.assign(p, { name: cleanName(name.value), avatar: cleanAvatar(avatar.value), bio: cleanBio(bio.value) });
+      }
+      onSubmit && onSubmit(p);
+    });
+    container.replaceChildren(form);
+    return form;
+  }
+
   // ---------- 定時輪詢（上一次還沒跑完就不會重疊）----------
   function poll(fn, ms = C.POLL_INTERVAL_MS) {
     let stopped = false;
@@ -215,7 +345,8 @@
   }
 
   window.MEC = {
-    config: C, streamer, streamerName, params, ADDR_RE,
+    config: C, streamer, streamerName, profile, hasStreamer, params, ADDR_RE,
+    cleanProfile, saveProfile, loadProfile, avatarEl, setupForm,
     fetchDonations, fetchBalance, pageUrl, getKyc, formatMEC, shortAddr, displayName,
     formatTime, timeAgo, txUrl, h, badge, poll,
   };

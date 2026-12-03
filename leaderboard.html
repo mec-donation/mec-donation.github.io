@@ -13,6 +13,8 @@
     main { max-width: 920px; margin: 0 auto; padding: 28px 16px 48px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 28px; }
+    .lb-head { display: flex; gap: 12px; align-items: center; min-width: 0; }
+    .lb-av { --size: 56px; }
     h1 small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
     .stat { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; text-align: center; }
@@ -73,9 +75,9 @@
   </style>
 </head>
 <body>
-  <main>
+  <main id="main">
     <div class="top">
-      <h1>🏆 斗內排行榜<small id="streamer"></small></h1>
+      <div class="lb-head"><div id="lb-av"></div><h1>🏆 斗內排行榜<small id="streamer"></small></h1></div>
       <a class="back" id="back" href="donate.html">← 回斗內頁</a>
     </div>
 
@@ -105,9 +107,27 @@
       const obs = !!M.params.get("obs");
       if (obs) document.body.classList.add("obs");
 
+      // ---- 網址沒有帶實況主：請輸入實況主的錢包地址 ----
+      if (!M.hasStreamer) {
+        document.body.classList.remove("obs");
+        document.title = "斗內排行榜｜MEC 實況斗內";
+        $("main").replaceChildren(
+          h("div", { class: "top" }, h("h1", {}, "🏆 斗內排行榜", h("small", {}, "要看哪一位實況主的排行榜？"))),
+          h("section", { class: "card", style: "margin-top:18px" }, h("h2", {}, "🔍 輸入實況主的錢包地址"), h("div", { id: "find" })),
+          h("p", { class: "muted", style: "text-align:center;font-size:14px" }, "你是實況主嗎？ ", h("a", { href: "index.html" }, "到首頁建立你的斗內頁 →")));
+        M.setupForm($("find"), {
+          mode: "address",
+          submitText: "看排行榜 →",
+          hint: "實況主的 MEC 收款位址，me1 開頭。",
+          onSubmit: (p) => { location.href = M.pageUrl("leaderboard.html", {}, p); },
+        });
+        return;
+      }
+
       document.title = M.streamerName + "｜斗內排行榜";
+      $("lb-av").replaceWith(M.avatarEl(M.profile, "av lb-av"));
       $("streamer").textContent = M.streamerName + "　" + M.shortAddr(M.streamer);
-      $("back").href = "donate.html" + location.search;
+      $("back").href = M.pageUrl("donate.html");
 
       const medals = ["🥇", "🥈", "🥉"];
 

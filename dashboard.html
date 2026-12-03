@@ -14,6 +14,10 @@
     main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
     .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
     h1 { margin: 0; font-size: 26px; }
+    .top-left { display: flex; gap: 14px; align-items: center; min-width: 0; }
+    .top-av { --size: 60px; }
+    .setup { max-width: 600px; margin: 24px auto; }
+    .setup h1 { margin-bottom: 6px; }
     .who-line { margin-top: 4px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .who-line .mono { word-break: break-all; }
     .nav { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -46,15 +50,6 @@
     ol.howto { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
     ol.howto li { margin-bottom: 3px; }
 
-    .form { display: grid; gap: 10px; }
-    .form label { font-size: 13px; font-weight: 700; }
-    .form input {
-      width: 100%; font: inherit; font-size: 14px;
-      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
-      background: var(--bg); color: var(--text);
-    }
-    .form .err { color: var(--danger); font-size: 13px; min-height: 18px; }
-    #gen-out { margin-top: 10px; }
 
     .table-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .rec {
@@ -88,13 +83,23 @@
 </head>
 <body>
   <main>
+    <section class="card setup" id="setup" hidden>
+      <h1>🎛️ 實況主後台</h1>
+      <p class="desc">請輸入你的錢包地址，進入你自己的後台。第一次使用，也可以順便設定名稱、頭像和自我介紹。</p>
+      <div id="setup-form"></div>
+    </section>
+
+    <div id="app">
     <div class="top">
-      <div>
+      <div class="top-left">
+        <div id="s-avatar"></div>
+        <div>
         <h1>🎛️ 實況主後台</h1>
         <div class="who-line">
           <b id="s-name"></b>
           <span class="mono" id="s-addr"></span>
           <button class="btn btn-ghost btn-sm" id="copy-addr" type="button">複製位址</button>
+        </div>
         </div>
       </div>
       <nav class="nav">
@@ -171,25 +176,12 @@
       <div id="records"><div class="empty">讀取中…</div></div>
     </section>
 
-    <section class="card" id="generator">
-      <h2>✨ 產生我的專屬連結</h2>
-      <p class="desc">其他實況主也能用這個網站！輸入自己的測試網錢包位址和名稱，就會產生一整套專屬網址，不用改任何程式。</p>
-      <div class="grid2">
-        <div class="form">
-          <div>
-            <label for="g-addr">錢包位址（me1 開頭）</label>
-            <input id="g-addr" placeholder="me1..." autocomplete="off" spellcheck="false">
-          </div>
-          <div>
-            <label for="g-name">實況主名稱</label>
-            <input id="g-name" placeholder="例如：小美愛直播" maxlength="40" autocomplete="off">
-          </div>
-          <div class="err" id="g-err"></div>
-          <div><button class="btn" id="g-go" type="button">產生連結</button></div>
-        </div>
-        <div id="gen-out"></div>
-      </div>
+    <section class="card" id="profile">
+      <h2>✏️ 我的資料</h2>
+      <p class="desc">修改名稱、頭像和自我介紹。儲存後，<b>斗內頁和排行榜的網址會跟著更新</b>，請重新複製分享；OBS 的網址只看錢包地址，不受影響、不用重設。</p>
+      <div id="profile-form" style="max-width:560px"></div>
     </section>
+    </div>
   </main>
   <div class="toast" id="toast"></div>
 
@@ -227,19 +219,36 @@
       });
       const isToday = (d) => d.toDateString() === new Date().toDateString();
 
+      // ---- 還沒有錢包地址：先請實況主輸入 ----
+      if (!M.hasStreamer) {
+        $("app").hidden = true;
+        $("setup").hidden = false;
+        document.title = "實況主後台｜MEC 實況斗內";
+        M.setupForm($("setup-form"), {
+          initial: M.loadProfile() || {},
+          submitText: "進入我的後台 →",
+          onSubmit: (p) => { M.saveProfile(p); location.href = M.pageUrl("dashboard.html", {}, p); },
+        });
+        return;
+      }
+      M.saveProfile(M.profile); // 記住，下次從首頁或後台進來不用再輸入
+
       // ---- 基本資料與網址 ----
+      // 給觀眾的網址帶完整資料（名稱、頭像、介紹）；給 OBS 的網址只帶錢包地址，改資料也不用重設 OBS
+      const viewer = M.profile, obsWho = { streamer: M.streamer };
+      $("s-avatar").replaceWith(M.avatarEl(M.profile, "av top-av"));
       document.title = M.streamerName + "｜實況主後台";
       $("s-name").textContent = M.streamerName;
       $("s-addr").textContent = M.streamer;
       $("copy-addr").addEventListener("click", () => copy(M.streamer));
-      $("nav-index").href = M.pageUrl("donate.html");
-      $("nav-lb").href = M.pageUrl("leaderboard.html");
-      $("url-overlay").value = M.pageUrl("overlay.html", { test: "1" });
-      $("url-lb-obs").value = M.pageUrl("leaderboard.html", { obs: "1" });
-      $("preview-overlay").href = M.pageUrl("overlay.html", { demo: "1" });
-      $("preview-lb").href = M.pageUrl("leaderboard.html", { obs: "1" });
-      $("url-index").value = M.pageUrl("donate.html");
-      $("url-lb").value = M.pageUrl("leaderboard.html");
+      $("nav-index").href = M.pageUrl("donate.html", {}, viewer);
+      $("nav-lb").href = M.pageUrl("leaderboard.html", {}, viewer);
+      $("url-overlay").value = M.pageUrl("overlay.html", { test: "1" }, obsWho);
+      $("url-lb-obs").value = M.pageUrl("leaderboard.html", { obs: "1" }, obsWho);
+      $("preview-overlay").href = M.pageUrl("overlay.html", { demo: "1" }, obsWho);
+      $("preview-lb").href = M.pageUrl("leaderboard.html", { obs: "1" }, obsWho);
+      $("url-index").value = M.pageUrl("donate.html", {}, viewer);
+      $("url-lb").value = M.pageUrl("leaderboard.html", {}, viewer);
 
       // ---- 統計與紀錄 ----
       async function refresh() {
@@ -313,30 +322,15 @@
         toast("✅ 已下載 " + latest.length + " 筆紀錄");
       });
 
-      // ---- 產生專屬連結 ----
-      $("g-go").addEventListener("click", () => {
-        const addr = $("g-addr").value.trim().toLowerCase();
-        const name = $("g-name").value.trim().slice(0, 40);
-        $("g-err").textContent = "";
-        if (!M.ADDR_RE.test(addr)) {
-          $("g-err").textContent = "位址格式不對：要是 me1 開頭的完整錢包位址";
-          $("gen-out").replaceChildren();
-          return;
-        }
-        const who = { streamer: addr, name };
-        const links = [
-          ["斗內頁（給觀眾）", M.pageUrl("donate.html", {}, who)],
-          ["斗內通知（放 OBS）", M.pageUrl("overlay.html", { test: "1" }, who)],
-          ["排行榜", M.pageUrl("leaderboard.html", {}, who)],
-          ["我的後台", M.pageUrl("dashboard.html", {}, who)],
-        ];
-        $("gen-out").replaceChildren(...links.map(([label, url]) =>
-          h("div", { class: "link-row" },
-            h("label", {}, label),
-            h("div", { class: "link-box" },
-              Object.assign(h("input", { readonly: "" }), { value: url }),
-              h("button", { class: "btn btn-sm", type: "button", "data-copy-text": url }, "複製"),
-              h("a", { class: "btn btn-ghost btn-sm", href: url, target: "_blank", rel: "noopener" }, "開啟")))));
+      // ---- 修改我的資料 ----
+      M.setupForm($("profile-form"), {
+        initial: M.profile,
+        submitText: "儲存",
+        onSubmit: (p) => {
+          if (p.streamer !== M.streamer && !confirm("錢包地址改了，後台會換成新地址的資料，OBS 網址也要重新設定。確定嗎？")) return;
+          M.saveProfile(p);
+          location.href = M.pageUrl("dashboard.html", {}, p);
+        },
       });
     })();
   </script>

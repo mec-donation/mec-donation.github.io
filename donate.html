@@ -19,7 +19,7 @@
       border: 4px solid rgba(255,255,255,0.85);
       background: rgba(255,255,255,0.22);
       display: grid; place-items: center;
-      font-size: 38px; font-weight: 800;
+      font-size: 38px; font-weight: 800; color: #fff;
       overflow: hidden;
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -109,7 +109,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="card">
       <h2>💜 斗內給實況主</h2>
       <div class="qr-wrap"><div id="qr" aria-label="實況主錢包位址 QR code"></div></div>
@@ -157,15 +157,31 @@
       const M = window.MEC, h = M.h;
       const $ = (id) => document.getElementById(id);
 
-      // ---- 實況主資料 ----
+      // ---- 網址沒有帶實況主：請觀眾輸入實況主的錢包地址 ----
+      if (!M.hasStreamer) {
+        document.title = "MEC 實況斗內";
+        $("name").textContent = "要斗內給誰呢？";
+        $("bio").textContent = "這個連結沒有帶實況主的錢包地址。請向實況主索取斗內連結，或在下方輸入實況主的錢包地址。";
+        $("avatar").textContent = "?";
+        $("main").replaceChildren(
+          h("section", { class: "card" }, h("h2", {}, "🔍 輸入實況主的錢包地址"), h("div", { id: "find" })),
+          h("p", { class: "muted", style: "text-align:center;font-size:14px" }, "你是實況主嗎？ ", h("a", { href: "index.html" }, "到首頁建立你的斗內頁 →")));
+        M.setupForm($("find"), {
+          mode: "address",
+          submitText: "前往斗內頁 →",
+          hint: "實況主的 MEC 收款位址，me1 開頭。",
+          onSubmit: (p) => { location.href = M.pageUrl("donate.html", {}, p); },
+        });
+        return;
+      }
+
+      // ---- 實況主資料（從網址帶入）----
       document.title = M.streamerName + "｜MEC 實況斗內";
       $("name").textContent = M.streamerName;
-      $("bio").textContent = M.config.STREAMER_BIO || "";
-      const avatarUrl = M.config.STREAMER_AVATAR;
-      if (avatarUrl) $("avatar").append(h("img", { src: avatarUrl, alt: M.streamerName }));
-      else $("avatar").textContent = Array.from(M.streamerName)[0] || "★";
+      $("bio").textContent = M.profile.bio || "用 ME Pass 斗內 MEC，直播畫面會即時跳出你的名字 🎉";
+      $("avatar").replaceWith(M.avatarEl(M.profile, "av avatar"));
       $("addr").textContent = M.streamer;
-      $("lb-link").href = "leaderboard.html" + location.search;
+      $("lb-link").href = M.pageUrl("leaderboard.html");
 
       // ---- QR code ----
       try {

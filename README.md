@@ -12,14 +12,31 @@
 
 **產品首頁：** <https://mec-donation.github.io/>（四個頁面的入口）
 
+### 實況主怎麼開始用
+
+1. 打開產品首頁，輸入自己的 ME Hub 測試網錢包地址，可再設定名稱、頭像（表情符號或圖片網址）與自我介紹
+2. 網站會產生一整套專屬網址：斗內頁、直播通知、排行榜、後台
+3. 把斗內頁分享給觀眾，把直播通知網址貼進 OBS
+
+不需要註冊、不需要登入，也不會要求助記詞或私鑰。任何實況主都能用同一個網站。
+
 | 頁面 | 網址 | 用途 |
 |---|---|---|
 | 斗內頁 | https://mec-donation.github.io/donate.html | 給觀眾（手機優先）：收款位址、QR code、斗內教學、最近斗內 |
 | 直播疊加畫面 | https://mec-donation.github.io/overlay.html | 放進 OBS「瀏覽器」來源；透明背景，有新斗內就跳通知（`?demo=1` 示範、`?test=1` 開播測試） |
 | 排行榜 | https://mec-donation.github.io/leaderboard.html | 累計排名與全部斗內紀錄（`?obs=1` 為 OBS 透明版） |
-| 實況主後台 | https://mec-donation.github.io/dashboard.html | 收入統計、OBS 網址、匯出 CSV、產生其他實況主的專屬連結 |
+| 實況主後台 | https://mec-donation.github.io/dashboard.html | 收入統計、OBS 網址、匯出 CSV、修改名稱／頭像／介紹 |
 
-任何頁面加上 `?streamer=me1...&name=名稱` 即可切換成另一位實況主。
+實況主資料放在網址參數裡（網站沒有資料庫）：
+
+| 參數 | 說明 |
+|---|---|
+| `streamer` | 實況主的錢包地址（必填，`me1` 開頭） |
+| `name` | 實況主名稱 |
+| `avatar` | 頭像：`https://` 圖片網址或一個表情符號 |
+| `bio` | 自我介紹 |
+
+網址沒有帶 `streamer` 時，斗內頁與排行榜會請使用者輸入錢包地址，直播通知畫面會顯示設定提示。
 
 ## 依賴
 
@@ -28,7 +45,10 @@ QR code 使用 cdnjs 上的 [qrcodejs](https://cdnjs.com/libraries/qrcodejs)。
 
 ## 設定
 
-修改 [`config.js`](config.js)：實況主名稱、介紹、頭像、錢包位址、輪詢間隔、要排除的位址（例如水龍頭）、觀眾暱稱。
+一般使用不需要改任何設定，實況主在首頁輸入錢包地址即可。
+
+[`config.js`](config.js) 可調整：輪詢間隔、通知顯示秒數與音效、要排除的位址（例如水龍頭）、觀眾暱稱。
+自己架站只給一位實況主用時，可以填 `STREAMER_ADDRESS` 等欄位當作預設實況主（預設為空）。
 
 ## 本機啟動
 

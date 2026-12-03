@@ -59,6 +59,21 @@
     .cta h3 { margin: 0 0 6px; font-size: 20px; }
     .cta p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 
+    .start {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 24px; max-width: 640px; margin: 0 auto 36px; position: relative;
+    }
+    .start h2 { margin: 0 0 6px; font-size: 22px; }
+    .start-sub { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+    .pages-title { text-align: center; font-size: 22px; margin: 0 0 16px; scroll-margin-top: 16px; }
+    .me-row { display: flex; gap: 16px; align-items: center; }
+    .me-av { --size: 72px; }
+    .me-info { min-width: 0; }
+    .me-hi { font-size: 19px; }
+    .me-addr { font-size: 13px; color: var(--muted); }
+    .start-live { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+    .start-live b { color: var(--brand); }
+    .me-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
     footer { text-align: center; font-size: 13px; color: var(--muted); padding: 8px 16px 36px; }
     footer a { color: var(--muted); }
 
@@ -82,6 +97,11 @@
   </header>
 
   <main>
+    <section class="start" id="start">
+      <div id="start-body"></div>
+    </section>
+
+    <h3 class="pages-title" id="pages-title">四個頁面，一次搞定</h3>
     <div class="pages">
       <article class="page-card">
         <div class="icon">💜</div>
@@ -111,12 +131,10 @@
         <div class="icon">🎛️</div>
         <span class="who">給實況主</span>
         <h2>實況主後台</h2>
-        <p>今日與累計收入、OBS 設定網址、匯出 CSV 對帳，還能產生你自己的專屬斗內連結。</p>
+        <p>今日與累計收入、OBS 設定網址、匯出 CSV 對帳，也能隨時修改名稱、頭像和介紹。</p>
         <a class="btn" id="go-dash" href="dashboard.html">進入後台 →</a>
       </article>
     </div>
-
-    <p class="live" id="live"><span class="live-dot"></span>正在讀取區塊鏈上的斗內紀錄…</p>
 
     <section class="block">
       <h3>怎麼運作？</h3>
@@ -136,15 +154,10 @@
       </div>
     </section>
 
-    <section class="cta">
-      <h3>你也是實況主？</h3>
-      <p>不用寫程式、不用註冊。到後台輸入你的 ME 錢包位址，馬上拿到一整套專屬連結。</p>
-      <a class="btn" id="go-dash2" href="dashboard.html#generator">建立我的斗內頁 →</a>
-    </section>
   </main>
 
   <footer>
-    目前展示的是「<span id="demo-name"></span>」的資料。使用 ME Hub 測試網，轉的是測試用 MEC，不是真錢。<br>
+    目前使用 ME Hub 測試網，轉的是測試用 MEC，不是真錢。網站只讀取鏈上公開資料，不會要求你的助記詞或私鑰。<br>
     <a href="https://github.com/mec-donation/mec-donation.github.io" target="_blank" rel="noopener">GitHub 原始碼</a>
   </footer>
 
@@ -154,28 +167,79 @@
     (function () {
       const M = window.MEC, h = M.h;
       const $ = (id) => document.getElementById(id);
-      // 按鈕網址保留 ?streamer= 與 ?name=（切換實況主時一起帶過去）
-      $("go-donate").href = M.pageUrl("donate.html");
-      $("go-overlay").href = M.pageUrl("overlay.html", { demo: "1" });
-      $("go-lb").href = M.pageUrl("leaderboard.html");
-      $("go-dash").href = M.pageUrl("dashboard.html");
-      $("go-dash2").href = M.pageUrl("dashboard.html") + "#generator";
-      $("demo-name").textContent = M.streamerName;
+
+      // 目前的實況主：網址帶的 > 這台裝置上次輸入的 > 還沒有
+      let me = M.hasStreamer && M.params.get("streamer") ? M.profile : M.loadProfile();
+      let editing = false;
+
+      function setLinks() {
+        // 通知畫面的示範不需要錢包地址，任何人都能看
+        $("go-overlay").href = M.pageUrl("overlay.html", { demo: "1" }, me || {});
+        const map = { "go-donate": "donate.html", "go-lb": "leaderboard.html", "go-dash": "dashboard.html" };
+        for (const [id, page] of Object.entries(map)) {
+          const a = $(id);
+          if (me) {
+            a.href = M.pageUrl(page, {}, me);
+            a.classList.remove("btn-ghost");
+            a.textContent = a.dataset.label || a.textContent;
+          } else {
+            a.dataset.label = a.dataset.label || a.textContent;
+            a.href = "#start";
+            a.classList.add("btn-ghost");
+            a.textContent = "先輸入錢包地址 ↑";
+          }
+        }
+        $("pages-title").textContent = me ? "你的專屬頁面" : "四個頁面，一次搞定";
+      }
+
+      function render() {
+        const box = $("start-body");
+        if (!me || editing) {
+          box.replaceChildren(
+            h("h2", {}, me ? "修改我的資料" : "建立你的斗內頁"),
+            h("p", { class: "start-sub" }, "輸入你的 ME 錢包地址，馬上拿到斗內頁、直播通知、排行榜和後台。不用註冊、不用寫程式。"),
+            h("div", { id: "form-slot" }));
+          M.setupForm($("form-slot"), {
+            initial: me || {},
+            submitText: me ? "儲存" : "建立我的斗內頁 →",
+            onSubmit: (p) => { me = p; editing = false; M.saveProfile(p); render(); setLinks(); location.hash = "pages-title"; },
+          });
+          if (me) box.append(h("button", { class: "btn btn-ghost", type: "button", style: "margin-top:10px",
+            onclick: () => { editing = false; render(); } }, "取消"));
+        } else {
+          const live = h("p", { class: "start-live" }, h("span", { class: "live-dot" }), "讀取鏈上斗內紀錄中…");
+          box.replaceChildren(
+            h("div", { class: "me-row" },
+              M.avatarEl(me, "av me-av"),
+              h("div", { class: "me-info" },
+                h("div", { class: "me-hi" }, "歡迎，", h("b", {}, me.name || "實況主")),
+                h("div", { class: "mono me-addr", title: me.streamer }, M.shortAddr(me.streamer)),
+                live)),
+            h("div", { class: "me-actions" },
+              h("a", { class: "btn", href: M.pageUrl("dashboard.html", {}, me) }, "🎛️ 進入我的後台"),
+              h("button", { class: "btn btn-ghost", type: "button", onclick: () => { editing = true; render(); } }, "✏️ 修改資料"),
+              h("button", { class: "btn btn-ghost", type: "button", onclick: () => {
+                if (!confirm("要換成另一個錢包地址嗎？（這只會清掉這台裝置記住的資料）")) return;
+                me = null; try { localStorage.removeItem("mec-donation:profile"); } catch (e) {}
+                render(); setLinks(); } }, "換一個錢包")));
+          loadLive(live, me);
+        }
+      }
 
       // 即時數據：證明網站真的在讀區塊鏈
-      M.poll(async () => {
+      async function loadLive(el, p) {
         try {
-          const list = await M.fetchDonations({ limit: 100, maxPages: 5 });
+          const list = await M.fetchDonations({ address: p.streamer, limit: 100, maxPages: 5 });
           let total = 0n;
-          const donors = new Set();
-          for (const d of list) { total += d.amount; donors.add(d.from); }
-          $("live").replaceChildren(h("span", { class: "live-dot" }),
-            "鏈上即時數據：「" + M.streamerName + "」已收到 ", h("b", {}, M.formatMEC(total) + " MEC"),
-            "，來自 ", h("b", {}, String(donors.size)), " 位觀眾、", h("b", {}, String(list.length)), " 筆斗內");
+          for (const d of list) total += d.amount;
+          el.replaceChildren(h("span", { class: "live-dot" }), "目前已收到 ", h("b", {}, M.formatMEC(total) + " MEC"), "，共 ", h("b", {}, String(list.length)), " 筆斗內");
         } catch (e) {
-          $("live").textContent = "暫時連不上區塊鏈，稍後自動重試";
+          el.textContent = "暫時連不上區塊鏈";
         }
-      }, 15000);
+      }
+
+      render();
+      setLinks();
     })();
   </script>
 </body>
