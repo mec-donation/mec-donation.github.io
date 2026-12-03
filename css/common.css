@@ -2,35 +2,42 @@
    共用樣式：顏色、字體、標章、按鈕
    ============================================================ */
 :root {
-  --bg: #f4f2fb;
+  /* 青藍色主題 */
+  --bg: #eef7fa;
   --card: #ffffff;
-  --text: #1d1a2e;
-  --muted: #6b6785;
-  --line: #e6e2f3;
-  --brand: #6d4aff;
-  --brand-2: #ff4fa3;
-  --brand-soft: #efeaff;
+  --text: #0f2530;
+  --muted: #587482;
+  --line: #d5e8ef;
+  --brand: #0a7ea4;        /* 主色：按鈕、連結、數字 */
+  --brand-2: #1d4ed8;      /* 漸層的第二色（藍） */
+  --on-brand: #ffffff;     /* 主色按鈕上的文字顏色 */
+  --brand-soft: #e0f3f9;
+  --hero-1: #0891b2;       /* 頁首漸層（深淺模式都一樣） */
+  --hero-2: #1e40af;
   --gold: #f5b301;
   --ok: #12a46b;
   --ok-soft: #e3f7ee;
-  --adv: #0a84ff;
-  --adv-soft: #e4f1ff;
+  --adv: #2563eb;
+  --adv-soft: #e4ecff;
   --danger: #d93a4a;
   --radius: 18px;
-  --shadow: 0 6px 24px rgba(45, 30, 110, 0.08);
+  --shadow: 0 6px 24px rgba(8, 60, 90, 0.08);
   --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12101c;
-    --card: #1c1a29;
-    --text: #f1eefc;
-    --muted: #a19cbc;
-    --line: #2d2a40;
-    --brand-soft: #2a2350;
+    --bg: #0a1820;
+    --card: #12242e;
+    --text: #e6f5fa;
+    --muted: #93b1be;
+    --line: #1f3946;
+    --brand: #38c6e6;
+    --on-brand: #04222c;
+    --brand-soft: #0f3a4a;
     --ok-soft: #123526;
-    --adv-soft: #11294a;
+    --adv: #6ea2ff;
+    --adv-soft: #142a52;
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   }
 }
@@ -73,7 +80,7 @@ a { color: var(--brand); }
   font-weight: 700;
   cursor: pointer;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
   text-decoration: none;
   transition: transform 0.08s ease, filter 0.15s ease;
 }
@@ -123,3 +130,12 @@ a { color: var(--brand); }
 .sf-err { color: var(--danger); font-size: 14px; min-height: 0; }
 .sf-err:empty { display: none; }
 .setup-form .btn { justify-self: start; padding: 12px 22px; font-size: 16px; }
+
+/* ---- 產品 Logo ---- */
+.logo-img { display: block; width: 72px; height: auto; }
+.brand-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700;
+}
+.brand-link img { width: 22px; height: 22px; }
+.brand-link:hover { color: var(--brand); }

@@ -300,7 +300,7 @@
 
   // ---------- 實況主資料輸入表單（首頁、後台、斗內頁、排行榜共用）----------
   // mode: "full"＝地址＋名稱＋頭像＋介紹；"address"＝只輸入地址
-  const EMOJIS = ["🎮", "🎤", "🎨", "🎸", "🐱", "🐶", "🌟", "🔥", "🍜", "💜"];
+  const EMOJIS = ["🎮", "🎤", "🎨", "🎸", "🐱", "🐶", "🌟", "🔥", "🍜", "💙"];
   function setupForm(container, { initial = {}, mode = "full", submitText = "建立我的斗內頁", onSubmit,
     hint = "在 ME Pass 的「收款」畫面可以複製你的 MEC 位址。請用 ME Hub 測試網的位址。" } = {}) {
     const init = cleanProfile(initial);

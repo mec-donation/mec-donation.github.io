@@ -6,9 +6,11 @@
   <title>MEC 實況斗內</title>
   <meta name="description" content="用 ME Pass 轉 MEC 斗內實況主，直播畫面即時顯示，每筆都在區塊鏈上可查。">
   <link rel="stylesheet" href="css/common.css">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0891b2">
   <style>
     .hero {
-      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      background: linear-gradient(135deg, var(--hero-1) 0%, var(--hero-2) 100%);
       color: #fff;
       padding: 36px 16px 72px;
       text-align: center;
@@ -74,7 +76,7 @@
       content: counter(s);
       position: absolute; left: 0; top: 0;
       width: 28px; height: 28px; border-radius: 50%;
-      background: var(--brand); color: #fff;
+      background: var(--brand); color: var(--on-brand);
       display: grid; place-items: center;
       font-weight: 800; font-size: 14px;
     }
@@ -93,6 +95,9 @@
     .card-head h2 { margin: 0; }
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulse 1.6s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.3 } }
+    .h2-logo { display: flex; align-items: center; gap: 8px; }
+    .h2-logo img { width: 26px; height: 26px; }
+    footer .brand-link { margin-top: 10px; }
     footer { text-align: center; font-size: 13px; color: var(--muted); padding: 0 16px 32px; }
     .toast {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
@@ -117,7 +122,7 @@
 
   <main id="main">
     <section class="card">
-      <h2>💜 斗內給實況主</h2>
+      <h2 class="h2-logo"><img src="assets/logo.svg" alt="">斗內給實況主</h2>
       <div class="qr-wrap"><div id="qr" aria-label="實況主錢包位址 QR code"></div></div>
       <div class="addr-label">實況主的 MEC 收款位址</div>
       <div class="addr-row">
@@ -154,7 +159,7 @@
     </section>
   </main>
 
-  <footer>所有斗內紀錄都記錄在 ME Hub 區塊鏈上，公開透明、無法竄改。</footer>
+  <footer>所有斗內紀錄都記錄在 ME Hub 區塊鏈上，公開透明、無法竄改。<br><a class="brand-link" href="index.html"><img src="assets/logo.svg" alt="">MEC 實況斗內</a></footer>
   <div class="toast" id="toast"></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

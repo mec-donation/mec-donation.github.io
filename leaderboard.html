@@ -9,6 +9,8 @@
     放進 OBS：網址後面加 ?obs=1 → 透明背景、只顯示前 5 名。
   -->
   <link rel="stylesheet" href="css/common.css">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0891b2">
   <style>
     main { max-width: 920px; margin: 0 auto; padding: 28px 16px 48px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -68,10 +70,12 @@
     body.obs { background: transparent; }
     body.obs main { max-width: 520px; padding: 12px; }
     body.obs .top, body.obs .stats, body.obs #records-card, body.obs .back { display: none; }
-    body.obs .card { background: rgba(20, 16, 36, 0.85); color: #fff; box-shadow: none; }
+    body.obs .card { background: rgba(6, 26, 38, 0.85); color: #fff; box-shadow: none; }
     body.obs .row { border-color: rgba(255,255,255,0.12); }
     body.obs .sub, body.obs .pos { color: rgba(255,255,255,0.6); }
-    body.obs .total { color: #ffd36b; }
+    body.obs .total { color: #67e8f9; }
+    body.obs .site-foot { display: none; }
+    .site-foot { text-align: center; padding: 8px 0 28px; }
   </style>
 </head>
 <body>
@@ -96,6 +100,7 @@
       <h2>全部斗內紀錄</h2>
       <div class="records" id="records"></div>
     </section>
+    <footer class="site-foot"><a class="brand-link" href="index.html"><img src="assets/logo.svg" alt="">MEC 實況斗內</a></footer>
   </main>
 
   <script src="config.js"></script>
