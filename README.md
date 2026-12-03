@@ -10,7 +10,7 @@
 
 ## 線上體驗
 
-**產品首頁：https://pillyyin.github.io/mec-donation/**（四個頁面的入口）
+**產品首頁：** <https://pillyyin.github.io/mec-donation/>（四個頁面的入口）
 
 | 頁面 | 網址 | 用途 |
 |---|---|---|
