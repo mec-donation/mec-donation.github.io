@@ -10,14 +10,14 @@
 
 ## 線上體驗
 
-**產品首頁：** <https://pillyyin.github.io/mec-donation/>（四個頁面的入口）
+**產品首頁：** <https://mec-donation.github.io/>（四個頁面的入口）
 
 | 頁面 | 網址 | 用途 |
 |---|---|---|
-| 斗內頁 | https://pillyyin.github.io/mec-donation/donate.html | 給觀眾（手機優先）：收款位址、QR code、斗內教學、最近斗內 |
-| 直播疊加畫面 | https://pillyyin.github.io/mec-donation/overlay.html | 放進 OBS「瀏覽器」來源；透明背景，有新斗內就跳通知（`?demo=1` 示範、`?test=1` 開播測試） |
-| 排行榜 | https://pillyyin.github.io/mec-donation/leaderboard.html | 累計排名與全部斗內紀錄（`?obs=1` 為 OBS 透明版） |
-| 實況主後台 | https://pillyyin.github.io/mec-donation/dashboard.html | 收入統計、OBS 網址、匯出 CSV、產生其他實況主的專屬連結 |
+| 斗內頁 | https://mec-donation.github.io/donate.html | 給觀眾（手機優先）：收款位址、QR code、斗內教學、最近斗內 |
+| 直播疊加畫面 | https://mec-donation.github.io/overlay.html | 放進 OBS「瀏覽器」來源；透明背景，有新斗內就跳通知（`?demo=1` 示範、`?test=1` 開播測試） |
+| 排行榜 | https://mec-donation.github.io/leaderboard.html | 累計排名與全部斗內紀錄（`?obs=1` 為 OBS 透明版） |
+| 實況主後台 | https://mec-donation.github.io/dashboard.html | 收入統計、OBS 網址、匯出 CSV、產生其他實況主的專屬連結 |
 
 任何頁面加上 `?streamer=me1...&name=名稱` 即可切換成另一位實況主。
 
