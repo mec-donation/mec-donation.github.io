@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>實況主後台</title>
+  <meta name="robots" content="noindex">
+  <!--
+    實況主後台：收入統計、OBS 設定網址、匯出紀錄、產生專屬連結。
+    這頁不需要登入，也不放任何秘密（所有資料都是鏈上公開的）。
+  -->
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+    .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 26px; }
+    .who-line { margin-top: 4px; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .who-line .mono { word-break: break-all; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a { font-size: 14px; }
+    .notice {
+      background: var(--brand-soft); border-radius: 12px; padding: 10px 14px;
+      font-size: 13px; margin-bottom: 18px;
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .stat b { display: block; margin-top: 2px; font-size: 24px; color: var(--brand); font-variant-numeric: tabular-nums; word-break: break-all; }
+    .stat small { font-size: 12px; color: var(--muted); }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; min-width: 0; }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .card .desc { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+    .link-row { margin-bottom: 14px; }
+    .link-row label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .link-box { display: flex; gap: 6px; }
+    .link-box input {
+      flex: 1; min-width: 0; font: 12px var(--mono);
+      padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg); color: var(--text);
+    }
+    .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; white-space: nowrap; }
+    ol.howto { margin: 4px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+    ol.howto li { margin-bottom: 3px; }
+
+    .form { display: grid; gap: 10px; }
+    .form label { font-size: 13px; font-weight: 700; }
+    .form input {
+      width: 100%; font: inherit; font-size: 14px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg); color: var(--text);
+    }
+    .form .err { color: var(--danger); font-size: 13px; min-height: 18px; }
+    #gen-out { margin-top: 10px; }
+
+    .table-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .rec {
+      display: grid; grid-template-columns: 150px minmax(0, 1.2fr) 110px minmax(0, 2fr) 50px;
+      gap: 12px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .rec.head { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .rec .amt { text-align: right; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+    .rec .who { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
+    .rec .memo { word-break: break-word; }
+    .rec .today { font-size: 11px; color: var(--ok); font-weight: 700; margin-left: 4px; }
+    .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 14px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: var(--text); color: var(--card); padding: 10px 18px; border-radius: 999px; font-size: 14px;
+      opacity: 0; transition: all 0.25s ease; pointer-events: none; z-index: 10;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 760px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid2 { grid-template-columns: 1fr; gap: 0; }
+      .rec.head { display: none; }
+      .rec { grid-template-columns: 1fr auto; gap: 4px 10px; }
+      .rec .time { grid-column: 1 / -1; order: 3; font-size: 12px; color: var(--muted); }
+      .rec .memo { grid-column: 1 / -1; order: 4; }
+      .rec .link { grid-column: 1 / -1; order: 5; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <div>
+        <h1>🎛️ 實況主後台</h1>
+        <div class="who-line">
+          <b id="s-name"></b>
+          <span class="mono" id="s-addr"></span>
+          <button class="btn btn-ghost btn-sm" id="copy-addr" type="button">複製位址</button>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="btn btn-ghost btn-sm" id="nav-index" target="_blank" rel="noopener">斗內頁 ↗</a>
+        <a class="btn btn-ghost btn-sm" id="nav-lb" target="_blank" rel="noopener">排行榜 ↗</a>
+      </nav>
+    </div>
+
+    <div class="notice">🔒 這頁只讀取區塊鏈上的公開資料，不需要登入，也<b>絕對不會</b>要你輸入助記詞或私鑰。<span class="status" id="status"></span></div>
+
+    <div class="stats">
+      <div class="stat"><span>💰 錢包餘額</span><b id="st-balance">–</b><small>MEC（含水龍頭等所有來源）</small></div>
+      <div class="stat"><span>📅 今日斗內</span><b id="st-today">–</b><small id="st-today-n">–</small></div>
+      <div class="stat"><span>🏦 累計斗內</span><b id="st-total">–</b><small id="st-total-n">–</small></div>
+      <div class="stat"><span>👥 斗內人數</span><b id="st-donors">–</b><small id="st-verified">–</small></div>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>🎥 OBS 設定</h2>
+        <p class="desc">把下面的網址貼進 OBS，就能在直播畫面顯示斗內通知與排行榜。</p>
+        <div class="link-row">
+          <label>斗內通知（疊加畫面）</label>
+          <div class="link-box">
+            <input id="url-overlay" readonly>
+            <button class="btn btn-sm" data-copy="url-overlay" type="button">複製</button>
+            <a class="btn btn-ghost btn-sm" id="preview-overlay" target="_blank" rel="noopener">預覽</a>
+          </div>
+        </div>
+        <div class="link-row">
+          <label>排行榜（OBS 透明版，前 5 名）</label>
+          <div class="link-box">
+            <input id="url-lb-obs" readonly>
+            <button class="btn btn-sm" data-copy="url-lb-obs" type="button">複製</button>
+            <a class="btn btn-ghost btn-sm" id="preview-lb" target="_blank" rel="noopener">預覽</a>
+          </div>
+        </div>
+        <ol class="howto">
+          <li>OBS「來源」按 ＋ → 選「瀏覽器」→ 取個名字</li>
+          <li>網址貼上，寬度 <b>1920</b>、高度 <b>1080</b> → 確定</li>
+          <li>開播前，在這個來源上按右鍵 →「內容」→ 最下面按「<b>重新整理目前頁面的快取</b>」，會跳出一則<b>測試通知</b>，看到就代表設定成功</li>
+          <li>「預覽」會一直播放示範通知，方便調整位置</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>📣 給觀眾的連結</h2>
+        <p class="desc">貼在直播說明、聊天室或社群，觀眾點開就能斗內。</p>
+        <div class="link-row">
+          <label>斗內頁</label>
+          <div class="link-box">
+            <input id="url-index" readonly>
+            <button class="btn btn-sm" data-copy="url-index" type="button">複製</button>
+          </div>
+        </div>
+        <div class="link-row">
+          <label>排行榜（完整版）</label>
+          <div class="link-box">
+            <input id="url-lb" readonly>
+            <button class="btn btn-sm" data-copy="url-lb" type="button">複製</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="table-head">
+        <div>
+          <h2>📜 斗內紀錄</h2>
+          <p class="desc" style="margin:0">最新的在最上面，每 5 秒自動更新</p>
+        </div>
+        <button class="btn btn-sm" id="export" type="button">⬇️ 匯出 CSV（Excel 可開）</button>
+      </div>
+      <div id="records"><div class="empty">讀取中…</div></div>
+    </section>
+
+    <section class="card" id="generator">
+      <h2>✨ 產生我的專屬連結</h2>
+      <p class="desc">其他實況主也能用這個網站！輸入自己的測試網錢包位址和名稱，就會產生一整套專屬網址，不用改任何程式。</p>
+      <div class="grid2">
+        <div class="form">
+          <div>
+            <label for="g-addr">錢包位址（me1 開頭）</label>
+            <input id="g-addr" placeholder="me1..." autocomplete="off" spellcheck="false">
+          </div>
+          <div>
+            <label for="g-name">實況主名稱</label>
+            <input id="g-name" placeholder="例如：小美愛直播" maxlength="40" autocomplete="off">
+          </div>
+          <div class="err" id="g-err"></div>
+          <div><button class="btn" id="g-go" type="button">產生連結</button></div>
+        </div>
+        <div id="gen-out"></div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="js/mec.js"></script>
+  <script>
+    (function () {
+      const M = window.MEC, h = M.h;
+      const $ = (id) => document.getElementById(id);
+      let latest = []; // 最新一次讀到的斗內紀錄（匯出用）
+      const levels = new Map();
+
+      // ---- 小工具 ----
+      function toast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), 1800);
+      }
+      async function copy(text) {
+        try { await navigator.clipboard.writeText(text); }
+        catch (e) {
+          const ta = h("textarea", { style: "position:fixed;opacity:0" });
+          ta.value = text; document.body.append(ta); ta.select();
+          document.execCommand("copy"); ta.remove();
+        }
+        toast("✅ 已複製");
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-copy]");
+        if (b) copy($(b.dataset.copy).value);
+        const v = e.target.closest("[data-copy-text]");
+        if (v) copy(v.dataset.copyText);
+      });
+      const isToday = (d) => d.toDateString() === new Date().toDateString();
+
+      // ---- 基本資料與網址 ----
+      document.title = M.streamerName + "｜實況主後台";
+      $("s-name").textContent = M.streamerName;
+      $("s-addr").textContent = M.streamer;
+      $("copy-addr").addEventListener("click", () => copy(M.streamer));
+      $("nav-index").href = M.pageUrl("donate.html");
+      $("nav-lb").href = M.pageUrl("leaderboard.html");
+      $("url-overlay").value = M.pageUrl("overlay.html", { test: "1" });
+      $("url-lb-obs").value = M.pageUrl("leaderboard.html", { obs: "1" });
+      $("preview-overlay").href = M.pageUrl("overlay.html", { demo: "1" });
+      $("preview-lb").href = M.pageUrl("leaderboard.html", { obs: "1" });
+      $("url-index").value = M.pageUrl("donate.html");
+      $("url-lb").value = M.pageUrl("leaderboard.html");
+
+      // ---- 統計與紀錄 ----
+      async function refresh() {
+        let list;
+        try {
+          [list] = await Promise.all([
+            M.fetchDonations({ limit: 100, maxPages: 20 }),
+            M.fetchBalance(M.streamer).then((b) => { $("st-balance").textContent = M.formatMEC(b); }),
+          ]);
+          $("status").className = "status";
+          $("status").textContent = "";
+        } catch (e) {
+          $("status").className = "status error";
+          $("status").textContent = "　⚠️ 暫時連不上區塊鏈，稍後自動重試";
+          return;
+        }
+        latest = list;
+        await Promise.all([...new Set(list.map((d) => d.from))].map(async (a) => levels.set(a, await M.getKyc(a))));
+
+        let total = 0n, today = 0n, todayN = 0;
+        const donors = new Set();
+        for (const d of list) {
+          total += d.amount; donors.add(d.from);
+          if (isToday(d.time)) { today += d.amount; todayN++; }
+        }
+        const verified = [...donors].filter((a) => levels.get(a)).length;
+        $("st-today").textContent = M.formatMEC(today);
+        $("st-today-n").textContent = "MEC，共 " + todayN + " 筆";
+        $("st-total").textContent = M.formatMEC(total);
+        $("st-total-n").textContent = "MEC，共 " + list.length + " 筆";
+        $("st-donors").textContent = donors.size;
+        $("st-verified").textContent = "其中 " + verified + " 位有真人認證";
+
+        const head = h("div", { class: "rec head" },
+          h("div", {}, "時間"), h("div", {}, "斗內者"), h("div", { style: "text-align:right" }, "金額"),
+          h("div", {}, "留言"), h("div", {}, "鏈上"));
+        $("records").replaceChildren(...(list.length ? [head, ...list.slice(0, 50).map((d) =>
+          h("div", { class: "rec" },
+            h("div", { class: "time" }, M.formatTime(d.time), isToday(d.time) ? h("span", { class: "today" }, "今天") : null),
+            h("div", { class: "who" },
+              h("span", { title: d.from }, M.displayName(d.from)),
+              M.badge(levels.get(d.from)),
+              h("button", { class: "btn btn-ghost btn-sm", type: "button", "data-copy-text": d.from, title: "複製斗內者位址", style: "padding:2px 8px" }, "⧉")),
+            h("div", { class: "amt" }, M.formatMEC(d.amount) + " MEC"),
+            h("div", { class: "memo" }, d.memo ? "💬 " + d.memo : h("span", { class: "muted" }, "—")),
+            h("div", { class: "link" }, h("a", { href: M.txUrl(d.hash), target: "_blank", rel: "noopener" }, "查看 ↗"))))]
+          : [h("div", { class: "empty" }, "還沒有人斗內。把斗內頁連結分享出去吧！")]));
+      }
+      M.poll(refresh);
+
+      // ---- 匯出 CSV ----
+      function csvCell(v) {
+        let s = String(v == null ? "" : v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // 防止 Excel 把留言當公式執行
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      $("export").addEventListener("click", () => {
+        if (!latest.length) { toast("還沒有紀錄可以匯出"); return; }
+        const rows = [["時間", "斗內者位址", "顯示名稱", "金額(MEC)", "金額(umec)", "留言", "真人認證", "交易 Hash", "區塊瀏覽器連結"]];
+        for (const d of latest) {
+          const lv = levels.get(d.from);
+          rows.push([M.formatTime(d.time), d.from, M.displayName(d.from), M.formatMEC(d.amount).replace(/,/g, ""),
+            d.amount.toString(), d.memo, lv === 2 ? "進階認證" : lv === 1 ? "真人認證" : "", d.hash, M.txUrl(d.hash)]);
+        }
+        const csv = "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        const a = h("a", { href: URL.createObjectURL(blob), download: "斗內紀錄_" + date + ".csv" });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        toast("✅ 已下載 " + latest.length + " 筆紀錄");
+      });
+
+      // ---- 產生專屬連結 ----
+      $("g-go").addEventListener("click", () => {
+        const addr = $("g-addr").value.trim().toLowerCase();
+        const name = $("g-name").value.trim().slice(0, 40);
+        $("g-err").textContent = "";
+        if (!M.ADDR_RE.test(addr)) {
+          $("g-err").textContent = "位址格式不對：要是 me1 開頭的完整錢包位址";
+          $("gen-out").replaceChildren();
+          return;
+        }
+        const who = { streamer: addr, name };
+        const links = [
+          ["斗內頁（給觀眾）", M.pageUrl("donate.html", {}, who)],
+          ["斗內通知（放 OBS）", M.pageUrl("overlay.html", { test: "1" }, who)],
+          ["排行榜", M.pageUrl("leaderboard.html", {}, who)],
+          ["我的後台", M.pageUrl("dashboard.html", {}, who)],
+        ];
+        $("gen-out").replaceChildren(...links.map(([label, url]) =>
+          h("div", { class: "link-row" },
+            h("label", {}, label),
+            h("div", { class: "link-box" },
+              Object.assign(h("input", { readonly: "" }), { value: url }),
+              h("button", { class: "btn btn-sm", type: "button", "data-copy-text": url }, "複製"),
+              h("a", { class: "btn btn-ghost btn-sm", href: url, target: "_blank", rel: "noopener" }, "開啟")))));
+      });
+    })();
+  </script>
+</body>
+</html>

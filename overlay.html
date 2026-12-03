@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>斗內通知疊加畫面</title>
+  <!--
+    放進 OBS：來源 → 新增「瀏覽器」→ 網址填這個頁面 → 寬 1920、高 1080。
+    背景是透明的，平常看不到任何東西，有人斗內才會跳出通知。
+    網址後面加 ?demo=1 可以一直播放示範通知，方便調整位置。
+    網址後面加 ?test=1 會在每次載入時播一則測試通知（開播前在 OBS 按「重新整理」確認設定）。
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+  <style>
+    html, body {
+      margin: 0;
+      background: transparent !important; /* OBS 需要透明背景 */
+      overflow: hidden;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    }
+    .stage {
+      position: fixed; inset: 0;
+      display: flex; justify-content: center; align-items: flex-start;
+      padding-top: 6vh;
+      pointer-events: none;
+    }
+    .alert {
+      position: relative;
+      width: min(760px, 92vw);
+      padding: 4px;
+      border-radius: 28px;
+      background: linear-gradient(120deg, #6d4aff, #ff4fa3, #ffb547, #6d4aff);
+      background-size: 300% 300%;
+      animation: pop-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both, shine 3s linear infinite;
+      box-shadow: 0 18px 60px rgba(109, 74, 255, 0.45);
+    }
+    .alert.leaving { animation: pop-out 0.45s ease-in both; }
+    .inner {
+      border-radius: 24px;
+      background: rgba(20, 16, 36, 0.94);
+      color: #fff;
+      padding: 26px 32px 28px;
+      text-align: center;
+    }
+    .icon { font-size: 54px; line-height: 1; animation: bounce 1s ease-in-out infinite; }
+    .title {
+      margin-top: 10px;
+      font-size: 34px; font-weight: 900; letter-spacing: 0.5px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      word-break: break-word;
+    }
+    .who { color: #ffd36b; }
+    .amount {
+      display: inline-block;
+      background: linear-gradient(90deg, #ff4fa3, #ffb547);
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent;
+      font-size: 40px;
+    }
+    .badges { margin-top: 10px; display: flex; justify-content: center; gap: 8px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 14px; border-radius: 999px;
+      font-size: 18px; font-weight: 700;
+      background: #12a46b; color: #fff;
+      box-shadow: 0 0 18px rgba(18, 164, 107, 0.6);
+    }
+    .badge-adv { background: #0a84ff; box-shadow: 0 0 18px rgba(10, 132, 255, 0.6); }
+    .memo {
+      margin: 16px auto 0;
+      max-width: 640px;
+      font-size: 24px; font-weight: 500;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 18px;
+      word-break: break-word;
+    }
+    .chain { margin-top: 12px; font-size: 14px; color: rgba(255, 255, 255, 0.55); }
+
+    @keyframes pop-in { from { opacity: 0; transform: translateY(-40px) scale(0.8); } to { opacity: 1; transform: none; } }
+    @keyframes pop-out { to { opacity: 0; transform: translateY(-30px) scale(0.92); } }
+    @keyframes shine { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage"></div>
+
+  <script src="config.js"></script>
+  <script src="js/mec.js"></script>
+  <script>
+    (function () {
+      const M = window.MEC, h = M.h, C = M.config;
+      const stage = document.getElementById("stage");
+      const seen = new Set();   // 已經看過（或已排隊）的斗內
+      let baselineDone = false; // 第一次載入時，舊紀錄只記下、不播放
+      const queue = [];
+      let playing = false;
+
+      // ---- 提示音（用瀏覽器內建音效合成，不需要音檔）----
+      let audioCtx = null;
+      function chime() {
+        if (!C.ALERT_SOUND) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = "triangle"; o.frequency.value = f;
+            g.gain.setValueAtTime(0.0001, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.25, now + i * 0.09 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 0.5);
+            o.connect(g).connect(audioCtx.destination);
+            o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.55);
+          });
+        } catch (e) { /* 沒聲音也不影響通知 */ }
+      }
+
+      // ---- 播放一則通知 ----
+      function show(d) {
+        const memo = (d.memo || "").trim();
+        const el = h("div", { class: "alert" },
+          h("div", { class: "inner" },
+            h("div", { class: "icon" }, "🎉"),
+            h("div", { class: "title" },
+              "感謝 ", h("span", { class: "who" }, d.name), " 斗內 ",
+              h("span", { class: "amount" }, d.amountText + " MEC")),
+            d.level ? h("div", { class: "badges" }, M.badge(d.level)) : null,
+            memo ? h("div", { class: "memo" }, "💬 " + Array.from(memo).slice(0, 100).join("")) : null,
+            h("div", { class: "chain" }, "🔗 已記錄在 ME Hub 區塊鏈")));
+        stage.replaceChildren(el);
+        chime();
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            el.classList.add("leaving");
+            setTimeout(() => { el.remove(); resolve(); }, 450);
+          }, C.ALERT_DURATION_MS);
+        });
+      }
+
+      async function drain() {
+        if (playing) return;
+        playing = true;
+        while (queue.length) {
+          await show(queue.shift());
+          await new Promise((r) => setTimeout(r, 400)); // 兩則之間稍微停頓
+        }
+        playing = false;
+      }
+
+      // ---- 查新斗內 ----
+      async function check() {
+        const list = await M.fetchDonations({ limit: 50 });
+        if (!baselineDone) {
+          list.forEach((d) => seen.add(d.id));
+          baselineDone = true;
+          return;
+        }
+        const fresh = list.filter((d) => !seen.has(d.id)).reverse(); // 舊的先播
+        for (const d of fresh) {
+          seen.add(d.id);
+          const level = await M.getKyc(d.from);
+          queue.push({ name: M.displayName(d.from), amountText: M.formatMEC(d.amount), memo: d.memo, level });
+        }
+        if (fresh.length) drain();
+      }
+      M.poll(check);
+
+      // ---- 開播測試：?test=1 → 每次載入（或在 OBS 按「重新整理」）播一則測試通知 ----
+      if (M.params.get("test")) {
+        setTimeout(() => {
+          queue.push({ name: "測試觀眾", amountText: "1", memo: "這是測試通知，看到代表 OBS 設定成功 ✅", level: 1 });
+          drain();
+        }, 800);
+      }
+
+      // ---- 示範模式：?demo=1 ----
+      if (M.params.get("demo")) {
+        const demos = [
+          { name: "小明", amountText: "1", memo: "主播加油！今天也超好笑 😂", level: 1 },
+          { name: "me1kqjg…3vx6", amountText: "0.5", memo: "", level: 2 },
+          { name: "路過的觀眾", amountText: "0.1", memo: "第一次斗內～", level: null },
+        ];
+        let i = 0;
+        const add = () => { queue.push(demos[i++ % demos.length]); drain(); };
+        add();
+        setInterval(add, C.ALERT_DURATION_MS + 3000);
+      }
+    })();
+  </script>
+</body>
+</html>

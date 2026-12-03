@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>斗內排行榜</title>
+  <!--
+    一般開啟：完整排行榜＋全部斗內紀錄（適合 Demo Day 大螢幕）。
+    放進 OBS：網址後面加 ?obs=1 → 透明背景、只顯示前 5 名。
+  -->
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    main { max-width: 920px; margin: 0 auto; padding: 28px 16px 48px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 28px; }
+    h1 small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0; }
+    .stat { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; text-align: center; }
+    .stat b { display: block; font-size: 24px; color: var(--brand); font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 13px; color: var(--muted); }
+    .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
+    .card h2 { margin: 0 0 14px; font-size: 19px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    .rank { display: flex; flex-direction: column; gap: 8px; }
+    .row {
+      display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+    }
+    .row.r1 { background: linear-gradient(90deg, rgba(245,179,1,0.18), transparent); border-color: rgba(245,179,1,0.5); }
+    .row.r2 { background: linear-gradient(90deg, rgba(160,170,190,0.2), transparent); }
+    .row.r3 { background: linear-gradient(90deg, rgba(205,127,50,0.18), transparent); }
+    .pos { font-size: 22px; font-weight: 900; text-align: center; color: var(--muted); }
+    .name { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .name .addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .total { font-weight: 900; font-size: 18px; color: var(--brand); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    .records { display: flex; flex-direction: column; }
+    .rec {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1.2fr) 110px minmax(0, 2fr) 60px;
+      gap: 12px; align-items: center;
+      padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .rec.head { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .rec .amt { font-weight: 800; color: var(--brand); text-align: right; font-variant-numeric: tabular-nums; }
+    .rec .memo { word-break: break-word; }
+    .rec .who { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
+    .empty { text-align: center; color: var(--muted); padding: 20px 0; }
+    .back { font-size: 14px; }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .stat { padding: 12px 6px; }
+      .stat b { font-size: 18px; }
+      .row { grid-template-columns: 30px 1fr auto; gap: 10px; padding: 10px 12px; }
+      .total { font-size: 16px; }
+      .rec.head { display: none; }
+      .rec { grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px 2px; }
+      .rec .time { grid-column: 1 / -1; order: 3; font-size: 12px; color: var(--muted); }
+      .rec .memo { grid-column: 1 / -1; order: 4; }
+      .rec .link { grid-column: 1 / -1; order: 5; font-size: 12px; }
+    }
+
+    /* ---- OBS 模式（?obs=1）：透明背景、只顯示排行 ---- */
+    body.obs { background: transparent; }
+    body.obs main { max-width: 520px; padding: 12px; }
+    body.obs .top, body.obs .stats, body.obs #records-card, body.obs .back { display: none; }
+    body.obs .card { background: rgba(20, 16, 36, 0.85); color: #fff; box-shadow: none; }
+    body.obs .row { border-color: rgba(255,255,255,0.12); }
+    body.obs .sub, body.obs .pos { color: rgba(255,255,255,0.6); }
+    body.obs .total { color: #ffd36b; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <h1>🏆 斗內排行榜<small id="streamer"></small></h1>
+      <a class="back" id="back" href="donate.html">← 回斗內頁</a>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="s-total">–</b><span>累計斗內 MEC</span></div>
+      <div class="stat"><b id="s-donors">–</b><span>斗內人數</span></div>
+      <div class="stat"><b id="s-count">–</b><span>斗內筆數</span></div>
+    </div>
+
+    <section class="card">
+      <h2><span>斗內王排行</span><span class="status" id="status">讀取中…</span></h2>
+      <div class="rank" id="rank"><div class="empty">讀取中…</div></div>
+    </section>
+
+    <section class="card" id="records-card">
+      <h2>全部斗內紀錄</h2>
+      <div class="records" id="records"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="js/mec.js"></script>
+  <script>
+    (function () {
+      const M = window.MEC, h = M.h;
+      const $ = (id) => document.getElementById(id);
+      const obs = !!M.params.get("obs");
+      if (obs) document.body.classList.add("obs");
+
+      document.title = M.streamerName + "｜斗內排行榜";
+      $("streamer").textContent = M.streamerName + "　" + M.shortAddr(M.streamer);
+      $("back").href = "donate.html" + location.search;
+
+      const medals = ["🥇", "🥈", "🥉"];
+
+      async function render() {
+        let list;
+        try {
+          list = await M.fetchDonations({ limit: 100, maxPages: 20 });
+          $("status").className = "status";
+          $("status").textContent = "每 " + Math.round(M.config.POLL_INTERVAL_MS / 1000) + " 秒自動更新";
+        } catch (e) {
+          $("status").className = "status error";
+          $("status").textContent = "暫時連不上區塊鏈，稍後自動重試";
+          return;
+        }
+
+        // ---- 依斗內者加總 ----
+        const by = new Map();
+        let total = 0n;
+        for (const d of list) {
+          total += d.amount;
+          const r = by.get(d.from) || { from: d.from, sum: 0n, count: 0, first: d.height };
+          r.sum += d.amount; r.count += 1; r.first = Math.min(r.first, d.height);
+          by.set(d.from, r);
+        }
+        const ranking = [...by.values()].sort((a, b) =>
+          a.sum === b.sum ? a.first - b.first : (b.sum > a.sum ? 1 : -1));
+
+        $("s-total").textContent = M.formatMEC(total);
+        $("s-donors").textContent = ranking.length;
+        $("s-count").textContent = list.length;
+
+        const levels = new Map();
+        await Promise.all([...by.keys()].map(async (a) => levels.set(a, await M.getKyc(a))));
+
+        // ---- 排行 ----
+        const shown = obs ? ranking.slice(0, 5) : ranking;
+        $("rank").replaceChildren(...(shown.length ? shown.map((r, i) =>
+          h("div", { class: "row" + (i < 3 ? " r" + (i + 1) : "") },
+            h("div", { class: "pos" }, medals[i] || String(i + 1)),
+            h("div", { class: "name" },
+              h("span", { class: "addr", title: r.from }, M.displayName(r.from)),
+              M.badge(levels.get(r.from)),
+              h("span", { class: "sub" }, r.count + " 筆")),
+            h("div", { class: "total" }, M.formatMEC(r.sum) + " MEC"))
+        ) : [h("div", { class: "empty" }, "還沒有人斗內")]));
+
+        if (obs) return;
+
+        // ---- 全部紀錄 ----
+        const head = h("div", { class: "rec head" },
+          h("div", {}, "時間"), h("div", {}, "斗內者"), h("div", { style: "text-align:right" }, "金額"),
+          h("div", {}, "留言"), h("div", {}, "鏈上"));
+        $("records").replaceChildren(head, ...(list.length ? list.map((d) =>
+          h("div", { class: "rec" },
+            h("div", { class: "time" }, M.formatTime(d.time)),
+            h("div", { class: "who" },
+              h("span", { title: d.from }, M.displayName(d.from)),
+              M.badge(levels.get(d.from))),
+            h("div", { class: "amt" }, M.formatMEC(d.amount) + " MEC"),
+            h("div", { class: "memo" }, d.memo ? "💬 " + d.memo : h("span", { class: "muted" }, "—")),
+            h("div", { class: "link" },
+              h("a", { href: M.txUrl(d.hash), target: "_blank", rel: "noopener", title: d.hash }, "查看 ↗")))
+        ) : [h("div", { class: "empty" }, "還沒有斗內紀錄")]));
+      }
+      M.poll(render);
+    })();
+  </script>
+</body>
+</html>

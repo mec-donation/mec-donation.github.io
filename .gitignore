@@ -1,0 +1,16 @@
+# 不要上傳到 GitHub 的東西
+.claude/
+node_modules/
+*.csv
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+# 任何可能放助記詞／私鑰的檔案（保險起見）
+*mnemonic*
+*secret*
+*.key
+.env*
+
+# 團隊內部筆記（只留在本機，不上傳）
+BEACON黑客松資訊整理.md

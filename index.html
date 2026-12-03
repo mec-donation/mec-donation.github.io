@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MEC 實況斗內</title>
+  <meta name="description" content="區塊鏈版的實況斗內：觀眾用 ME Pass 轉 MEC，直播畫面即時跳出通知與真人認證標章，每一筆都在鏈上可查。">
+  <link rel="stylesheet" href="css/common.css">
+  <style>
+    .hero {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 100%);
+      color: #fff;
+      padding: 56px 16px 96px;
+      text-align: center;
+    }
+    .logo { font-size: 56px; line-height: 1; }
+    .hero h1 { margin: 12px 0 0; font-size: clamp(30px, 6vw, 44px); letter-spacing: 1px; }
+    .tagline { margin: 12px auto 0; max-width: 560px; font-size: clamp(16px, 2.6vw, 19px); opacity: 0.95; }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+    .chip { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.2); }
+    .event { display: inline-block; margin-top: 18px; font-size: 12px; padding: 3px 10px; border-radius: 6px; background: rgba(0,0,0,0.18); }
+
+    main { max-width: 960px; margin: -64px auto 0; padding: 0 16px 48px; }
+    .pages { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .page-card {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px; display: flex; flex-direction: column; gap: 8px;
+      border: 2px solid transparent; transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .page-card:hover { border-color: var(--brand); transform: translateY(-2px); }
+    .page-card .icon { font-size: 34px; line-height: 1; }
+    .page-card h2 { margin: 4px 0 0; font-size: 20px; }
+    .page-card .who { font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); align-self: flex-start; padding: 2px 10px; border-radius: 999px; }
+    .page-card p { margin: 0; font-size: 14px; color: var(--muted); flex: 1; }
+    .page-card .btn { margin-top: 8px; align-self: flex-start; }
+
+    .live {
+      margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--muted);
+    }
+    .live b { color: var(--brand); font-variant-numeric: tabular-nums; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.3 } }
+
+    section.block { margin-top: 40px; }
+    section.block h3 { text-align: center; font-size: 22px; margin: 0 0 18px; }
+    .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .step { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; text-align: center; }
+    .step .n { width: 34px; height: 34px; margin: 0 auto 10px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .step b { display: block; margin-bottom: 4px; }
+    .step span { font-size: 14px; color: var(--muted); }
+
+    .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .why div { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+    .why b { display: block; font-size: 16px; margin: 6px 0 4px; }
+    .why span { font-size: 14px; color: var(--muted); }
+    .why .e { font-size: 28px; }
+
+    .cta { text-align: center; margin-top: 40px; background: var(--brand-soft); border-radius: var(--radius); padding: 26px 18px; }
+    .cta h3 { margin: 0 0 6px; font-size: 20px; }
+    .cta p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+
+    footer { text-align: center; font-size: 13px; color: var(--muted); padding: 8px 16px 36px; }
+    footer a { color: var(--muted); }
+
+    @media (max-width: 720px) {
+      .pages, .flow, .why { grid-template-columns: 1fr; }
+      .hero { padding-top: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="logo">💜</div>
+    <h1>MEC 實況斗內</h1>
+    <p class="tagline">區塊鏈版的實況斗內。觀眾用 ME Pass 轉 MEC，<br>直播畫面即時跳出通知，每一筆都在鏈上可查。</p>
+    <div class="chips">
+      <span class="chip">⚡ 錢直接進實況主錢包</span>
+      <span class="chip">🔗 公開透明、無法竄改</span>
+      <span class="chip">✓ ME ID 真人認證防洗榜</span>
+    </div>
+    <span class="event">BEACON 黑客松參賽作品｜ME Hub 測試網</span>
+  </header>
+
+  <main>
+    <div class="pages">
+      <article class="page-card">
+        <div class="icon">💜</div>
+        <span class="who">給觀眾</span>
+        <h2>斗內頁</h2>
+        <p>實況主介紹、收款 QR code 和位址、斗內教學，以及最近的斗內紀錄。手機也好用。</p>
+        <a class="btn" id="go-donate" href="donate.html">前往斗內頁 →</a>
+      </article>
+
+      <article class="page-card">
+        <div class="icon">🎥</div>
+        <span class="who">給實況主・放進 OBS</span>
+        <h2>直播通知畫面</h2>
+        <p>透明背景的疊加畫面。有人斗內就跳出動畫、金額、留言和真人認證標章，多筆會依序播放。</p>
+        <a class="btn" id="go-overlay" href="overlay.html?demo=1" target="_blank" rel="noopener">看示範通知 →</a>
+      </article>
+
+      <article class="page-card">
+        <div class="icon">🏆</div>
+        <span class="who">所有人</span>
+        <h2>斗內排行榜</h2>
+        <p>依累計金額排名的斗內王，以及全部斗內紀錄，每一筆都能點到區塊瀏覽器驗證。</p>
+        <a class="btn" id="go-lb" href="leaderboard.html">看排行榜 →</a>
+      </article>
+
+      <article class="page-card">
+        <div class="icon">🎛️</div>
+        <span class="who">給實況主</span>
+        <h2>實況主後台</h2>
+        <p>今日與累計收入、OBS 設定網址、匯出 CSV 對帳，還能產生你自己的專屬斗內連結。</p>
+        <a class="btn" id="go-dash" href="dashboard.html">進入後台 →</a>
+      </article>
+    </div>
+
+    <p class="live" id="live"><span class="live-dot"></span>正在讀取區塊鏈上的斗內紀錄…</p>
+
+    <section class="block">
+      <h3>怎麼運作？</h3>
+      <div class="flow">
+        <div class="step"><div class="n">1</div><b>觀眾轉 MEC</b><span>打開 ME Pass，掃實況主的 QR code，轉 MEC 並在備註留言</span></div>
+        <div class="step"><div class="n">2</div><b>記錄在區塊鏈</b><span>轉帳寫進 ME Hub，錢直接進實況主錢包，任何人都能查證</span></div>
+        <div class="step"><div class="n">3</div><b>直播即時感謝</b><span>幾秒內直播畫面跳出通知，排行榜同步更新</span></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h3>為什麼用區塊鏈斗內？</h3>
+      <div class="why">
+        <div><span class="e">💸</span><b>不經過金流公司</b><span>斗內直接進實況主的錢包，不用等撥款，也沒有金流公司抽成（只有極少的鏈上手續費）。</span></div>
+        <div><span class="e">🔍</span><b>每一筆都能驗證</b><span>斗內紀錄在鏈上公開，無法偽造、竄改或撤回，排行榜不能作假。</span></div>
+        <div><span class="e">🛡️</span><b>真人認證防洗榜</b><span>透過 ME ID 確認斗內者是真人，觀眾一眼看出誰是真心支持。</span></div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <h3>你也是實況主？</h3>
+      <p>不用寫程式、不用註冊。到後台輸入你的 ME 錢包位址，馬上拿到一整套專屬連結。</p>
+      <a class="btn" id="go-dash2" href="dashboard.html#generator">建立我的斗內頁 →</a>
+    </section>
+  </main>
+
+  <footer>
+    目前展示的是「<span id="demo-name"></span>」的資料。使用 ME Hub 測試網，轉的是測試用 MEC，不是真錢。<br>
+    <a href="https://github.com/Pillyyin/mec-donation" target="_blank" rel="noopener">GitHub 原始碼</a>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="js/mec.js"></script>
+  <script>
+    (function () {
+      const M = window.MEC, h = M.h;
+      const $ = (id) => document.getElementById(id);
+      // 按鈕網址保留 ?streamer= 與 ?name=（切換實況主時一起帶過去）
+      $("go-donate").href = M.pageUrl("donate.html");
+      $("go-overlay").href = M.pageUrl("overlay.html", { demo: "1" });
+      $("go-lb").href = M.pageUrl("leaderboard.html");
+      $("go-dash").href = M.pageUrl("dashboard.html");
+      $("go-dash2").href = M.pageUrl("dashboard.html") + "#generator";
+      $("demo-name").textContent = M.streamerName;
+
+      // 即時數據：證明網站真的在讀區塊鏈
+      M.poll(async () => {
+        try {
+          const list = await M.fetchDonations({ limit: 100, maxPages: 5 });
+          let total = 0n;
+          const donors = new Set();
+          for (const d of list) { total += d.amount; donors.add(d.from); }
+          $("live").replaceChildren(h("span", { class: "live-dot" }),
+            "鏈上即時數據：「" + M.streamerName + "」已收到 ", h("b", {}, M.formatMEC(total) + " MEC"),
+            "，來自 ", h("b", {}, String(donors.size)), " 位觀眾、", h("b", {}, String(list.length)), " 筆斗內");
+        } catch (e) {
+          $("live").textContent = "暫時連不上區塊鏈，稍後自動重試";
+        }
+      }, 15000);
+    })();
+  </script>
+</body>
+</html>
