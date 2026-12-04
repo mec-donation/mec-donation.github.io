@@ -37,12 +37,10 @@
 
 ### 評審快速體驗（不需要錢包）
 
-| 想看什麼 | 網址 |
-|---|---|
-| 直播通知動畫（示範模式，會循環播放） | <https://mec-donation.github.io/overlay.html?demo=1> |
-| 已有斗內紀錄的範例斗內頁 | <https://mec-donation.github.io/donate.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
-| 範例排行榜 | <https://mec-donation.github.io/leaderboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
-| 範例實況主後台 | <https://mec-donation.github.io/dashboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
+- **直播通知動畫（示範模式，會循環播放）**：[開啟](https://mec-donation.github.io/overlay.html?demo=1)
+- **已有斗內紀錄的範例斗內頁**：[開啟](https://mec-donation.github.io/donate.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB)
+- **範例排行榜**：[開啟](https://mec-donation.github.io/leaderboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB)
+- **範例實況主後台**：[開啟](https://mec-donation.github.io/dashboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB)
 
 範例實況主是開發團隊的測試網錢包，上面的斗內都是真實的測試網交易（見下方「ME 使用證據」）。
 
@@ -60,12 +58,12 @@
 
 不需要註冊、不需要登入，也不會要求助記詞或私鑰。任何實況主都能用同一個網站。
 
-| 頁面 | 網址 | 用途 |
-|---|---|---|
-| 斗內頁 | https://mec-donation.github.io/donate.html | 給觀眾（手機優先）：收款位址、QR code、斗內教學、最近斗內 |
-| 直播疊加畫面 | https://mec-donation.github.io/overlay.html | 放進 OBS「瀏覽器」來源；透明背景，有新斗內就跳通知（`?demo=1` 示範、`?test=1` 開播測試） |
-| 排行榜 | https://mec-donation.github.io/leaderboard.html | 累計排名與全部斗內紀錄（`?obs=1` 為 OBS 透明版） |
-| 實況主後台 | https://mec-donation.github.io/dashboard.html | 收入統計、OBS 網址、匯出 CSV、修改名稱／頭像／介紹 |
+| 頁面 | 用途 |
+|---|---|
+| [斗內頁](https://mec-donation.github.io/donate.html) | 給觀眾（手機優先）：收款位址、QR code、斗內教學、最近斗內 |
+| [直播疊加畫面](https://mec-donation.github.io/overlay.html) | 放進 OBS「瀏覽器」來源；透明背景，有新斗內就跳通知（`?demo=1` 示範、`?test=1` 開播測試） |
+| [排行榜](https://mec-donation.github.io/leaderboard.html) | 累計排名與全部斗內紀錄（`?obs=1` 為 OBS 透明版） |
+| [實況主後台](https://mec-donation.github.io/dashboard.html) | 收入統計、OBS 網址、匯出 CSV、修改名稱／頭像／介紹 |
 
 實況主資料放在網址參數裡（網站沒有資料庫）：
 
@@ -122,10 +120,17 @@ python -m http.server 8080
 - 斗內觀眾位址：`me18xjrl9ecgux47xqct7dykjnx7tawx9kwmmgfvc`
 
 
-| 交易 Hash | 區塊瀏覽器 | 對應功能 |
-|---|---|---|
-| `0666CB718ADDC6BBA878F7AE62A35D28947C0E0D5333090A2DD2C482C0A6C269` | [查看](https://www.explorer-testnet.me/zh-TW/transactions/0666CB718ADDC6BBA878F7AE62A35D28947C0E0D5333090A2DD2C482C0A6C269?netType=hub) | 第一筆測試斗內 0.1 MEC，留言「測試斗內」 |
-| `3DA43C352BDA6ED6A2E783C2EF82AD046BC9B725ADAD9F3A9AC8E9853DFA0180` | [查看](https://www.explorer-testnet.me/zh-TW/transactions/3DA43C352BDA6ED6A2E783C2EF82AD046BC9B725ADAD9F3A9AC8E9853DFA0180?netType=hub) | 第二筆測試斗內 0.2 MEC，同一位觀眾累加到排行榜 |
+| 對應功能 | 交易（點開看區塊瀏覽器） |
+|---|---|
+| 第一筆測試斗內 0.1 MEC，留言「測試斗內」 | [`0666CB71…C269`](https://www.explorer-testnet.me/zh-TW/transactions/0666CB718ADDC6BBA878F7AE62A35D28947C0E0D5333090A2DD2C482C0A6C269?netType=hub) |
+| 第二筆測試斗內 0.2 MEC，同一位觀眾累加到排行榜 | [`3DA43C35…0180`](https://www.explorer-testnet.me/zh-TW/transactions/3DA43C352BDA6ED6A2E783C2EF82AD046BC9B725ADAD9F3A9AC8E9853DFA0180?netType=hub) |
+
+完整交易 Hash：
+
+```
+0666CB718ADDC6BBA878F7AE62A35D28947C0E0D5333090A2DD2C482C0A6C269
+3DA43C352BDA6ED6A2E783C2EF82AD046BC9B725ADAD9F3A9AC8E9853DFA0180
+```
 
 （Demo 錄影時的斗內紀錄會再補上）
 
