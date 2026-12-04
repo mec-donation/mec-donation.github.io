@@ -8,9 +8,49 @@
 
 > BEACON 黑客松參賽作品｜賽道：消費產品與支付｜使用 ME Hub 測試網（`mechain_400-1`）
 
+## 專案說明
+
+### 目標使用者
+- **實況主**：中小型實況主、想接受加密貨幣贊助的創作者
+- **觀眾**：想支持實況主、已經有或願意申請 ME ID 的觀眾
+
+### 待解問題
+- 現有斗內平台會抽成、金流要等好幾天才入帳，實況主拿到的比觀眾付的少
+- 斗內紀錄由平台保管，觀眾無法自己確認錢有沒有真的給到實況主
+- 排行榜容易被假帳號、分身帳號洗榜，實況主和觀眾分不出誰是真人
+
+### 核心功能
+1. **斗內頁**：收款 QR code、位址、斗內教學與最近斗內，手機優先
+2. **直播通知**：放進 OBS，有新斗內 5～10 秒內跳出動畫、提示音與留言
+3. **真人認證標章**：讀取 ME ID KYC 等級，顯示「✓真人認證」「✓進階認證」
+4. **排行榜**：依鏈上紀錄累計排名，每一筆都能點到區塊瀏覽器查證
+5. **實況主後台**：收入統計、OBS 網址產生、防洗版門檻、匯出 CSV
+6. **任何實況主都能用**：輸入錢包地址即可，不需註冊、不碰私鑰
+
+### 本次新增
+全新專案，所有程式皆於本次黑客松期間從零開發。
+
+
 ## 線上體驗
 
 **產品首頁：** <https://mec-donation.github.io/>（四個頁面的入口）
+
+### 評審快速體驗（不需要錢包）
+
+| 想看什麼 | 網址 |
+|---|---|
+| 直播通知動畫（示範模式，會循環播放） | <https://mec-donation.github.io/overlay.html?demo=1> |
+| 已有斗內紀錄的範例斗內頁 | <https://mec-donation.github.io/donate.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
+| 範例排行榜 | <https://mec-donation.github.io/leaderboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
+| 範例實況主後台 | <https://mec-donation.github.io/dashboard.html?streamer=me16q6z2fx0k70h670qakl8282f2usdug439zkx4c&name=%E7%AF%84%E4%BE%8B%E5%AF%A6%E6%B3%81%E4%B8%BB> |
+
+範例實況主是開發團隊的測試網錢包，上面的斗內都是真實的測試網交易（見下方「ME 使用證據」）。
+
+### 實際斗內一筆
+
+1. 準備一個 ME Hub 測試網錢包，到 [官方水龍頭](https://www.mec.me/zh-TW/faucet) 領測試 MEC
+2. 打開範例斗內頁，轉 0.01 MEC 以上到頁面上的位址，可在備註（memo）寫留言
+3. 同時開著直播通知頁（把網址裡的 `demo=1` 換成 `streamer=實況主位址`），約 5～10 秒後會跳出通知
 
 ### 實況主怎麼開始用
 
@@ -52,7 +92,18 @@ QR code 使用 cdnjs 上的 [qrcodejs](https://cdnjs.com/libraries/qrcodejs)。
 
 ## 本機啟動
 
-直接用瀏覽器打開 `index.html`（產品首頁）或其他頁面即可，不需要任何安裝。
+不需要安裝任何套件，電腦需要能連上網路（網站會連到 ME Hub 測試網讀取資料）。
+
+1. 下載程式碼：`git clone https://github.com/mec-donation/mec-donation.github.io.git`，或在 GitHub 按 Code → Download ZIP 後解壓縮
+2. 用瀏覽器打開資料夾裡的 `index.html` 即可
+
+如果瀏覽器擋住本機檔案，可改用任一靜態伺服器，例如在資料夾裡執行：
+
+```
+python -m http.server 8080
+```
+
+再打開 <http://localhost:8080/>。
 
 ## ME 使用方式
 
@@ -64,6 +115,12 @@ QR code 使用 cdnjs 上的 [qrcodejs](https://cdnjs.com/libraries/qrcodejs)。
 - 網站只讀取鏈上公開資料，不碰任何私鑰或助記詞
 
 ## ME 使用證據
+
+本作品直接使用 **ME Hub 測試網（`mechain_400-1`）** 的原生 MEC 轉帳與 ME ID KYC 模組，沒有部署智能合約或 Rollapp。
+
+- 收款位址（範例實況主）：`me16q6z2fx0k70h670qakl8282f2usdug439zkx4c`
+- 斗內觀眾位址：`me18xjrl9ecgux47xqct7dykjnx7tawx9kwmmgfvc`
+
 
 | 交易 Hash | 區塊瀏覽器 | 對應功能 |
 |---|---|---|
