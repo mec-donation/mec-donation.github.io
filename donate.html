@@ -40,7 +40,9 @@
     }
     .card h2 { margin: 0 0 14px; font-size: 18px; }
 
-    .qr-wrap { display: flex; justify-content: center; margin: 4px 0 14px; }
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; margin: 4px 0 14px; }
+    .qr-tip { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .qr-tip b { color: var(--text); }
     #qr { background: #fff; padding: 12px; border-radius: 14px; border: 1px solid var(--line); line-height: 0; }
     #qr img, #qr canvas { width: 196px; height: 196px; }
     .addr-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
@@ -123,7 +125,7 @@
   <main id="main">
     <section class="card">
       <h2 class="h2-logo"><img src="assets/logo.svg" alt="">斗內給實況主</h2>
-      <div class="qr-wrap"><div id="qr" aria-label="實況主錢包位址 QR code"></div></div>
+      <div class="qr-wrap"><div id="qr" aria-label="實況主錢包位址 QR code"></div><p class="qr-tip">📱 請用 <b>ME Pass 轉帳畫面裡的掃描</b>來掃<br>（手機相機直接掃只會看到一串文字）</p></div>
       <div class="addr-label">實況主的 MEC 收款位址</div>
       <div class="addr-row">
         <div class="addr mono" id="addr"></div>
@@ -138,7 +140,7 @@
       <ol class="steps">
         <li>打開 <b>ME Pass</b>，切換到「測試網」
           <small>還沒有測試 MEC？到 <a href="https://www.mec.me/zh-TW/faucet" target="_blank" rel="noopener">官方水龍頭</a> 免費領取</small></li>
-        <li>選擇 MEC 轉帳，掃描上面的 QR code 或貼上位址</li>
+        <li>選擇 MEC 轉帳，用 ME Pass 裡的掃描功能掃上面的 QR code；用手機看這個頁面的話，按「複製」再貼上位址</li>
         <li>輸入想斗內的金額
           <small>可以的話，在「備註／Memo」寫下想對實況主說的話，會顯示在直播畫面上</small></li>
         <li>送出！約 5–10 秒後，直播畫面就會跳出你的斗內通知 🎉
